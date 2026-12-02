@@ -261,7 +261,8 @@
     the chain confirms (render.pool_parts, mining.py). The first three are open; the rest
     are a second part that is folded at every width, its band saying how many there are
     and how many answer, in the warning colour when not all do. Same two-part table as
-    the relays (`relay-parts`), so the columns line up across both.
+    the relays (`relay-parts`), so the columns line up across both. Idle pools (no block
+    in 24 hours, render.pool_idle) are last in the fold and dimmed, never open.
   #}
   <div class="relay-parts pool-parts">
     <ul class="rows rows-pools-top">
@@ -278,7 +279,7 @@
         </span>
         <span class="band-links"><a href="/mining">All pools compared</a></span>
       </li>
-      {% for status in more_pools %}{{ r.row(status, Kind.POOL, none) }}{% endfor %}
+      {% for status in more_pools %}{{ r.row(status, Kind.POOL, none, status.target.slug in idle_pools) }}{% endfor %}
     </ul>
     {% endif %}
   </div>

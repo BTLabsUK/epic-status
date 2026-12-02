@@ -3,6 +3,22 @@
 {% block title %}Mining — {{ site_name }}{% endblock %}
 
 {% block content %}
+{% macro pool_row(p) %}
+      <tr class="state-{{ p.state }}{% if p.idle %} mn-idle-row{% endif %}">
+        <td class="mn-c-rank num">{{ p.rank }}</td>
+        <th scope="row"><a href="#pool-{{ p.slug }}">{{ p.name }}</a><span class="mn-host">{{ p.url | replace('https://', '') }}</span></th>
+        <td><span class="mn-state mn-state-{{ p.state }}">{{ {'ok': 'Online', 'stale': 'Stale', 'down': 'Down', 'unsupported': 'No API'}[p.state] }}</span></td>
+        {% for k in ('randomx', 'progpow', 'cuckoo') %}
+        <td class="num">{% if p.rates[k] is none %}<span class="mn-dim">–</span>{% else %}{{ p.rates[k] }}{% if k in p.shares %}<span class="mn-sub">{{ p.shares[k] }} of blocks</span>{% endif %}{% endif %}</td>
+        {% endfor %}
+        <td class="num">{{ '{:,}'.format(p.miners) if p.miners is not none else '–' }}</td>
+        <td class="num">{{ p.blocks }}</td>
+        <td class="num">{{ ('%g%%' % p.fee_percent) if p.fee_percent is not none else '–' }}</td>
+        <td>{{ p.payout | join(', ') if p.payout else '–' }}</td>
+        <td class="num">{{ p.last_ago }}</td>
+      </tr>
+{% endmacro %}
+
 {#
   Who finds Epic's blocks, and what every pool reports (mining.py, render.mining_view).
   Three parts, most telling first: per algorithm, the blocks of the last 24 hours by the
@@ -86,30 +102,27 @@
       </tr>
     </thead>
     <tbody>
-      {% for p in m.rows %}
-      <tr class="state-{{ p.state }}">
-        <td class="mn-c-rank num">{{ p.rank }}</td>
-        <th scope="row"><a href="#pool-{{ p.slug }}">{{ p.name }}</a><span class="mn-host">{{ p.url | replace('https://', '') }}</span></th>
-        <td><span class="mn-state mn-state-{{ p.state }}">{{ {'ok': 'Online', 'stale': 'Stale', 'down': 'Down', 'unsupported': 'No API'}[p.state] }}</span></td>
-        {% for k in ('randomx', 'progpow', 'cuckoo') %}
-        <td class="num">{% if p.rates[k] is none %}<span class="mn-dim">–</span>{% else %}{{ p.rates[k] }}{% if k in p.shares %}<span class="mn-sub">{{ p.shares[k] }} of blocks</span>{% endif %}{% endif %}</td>
-        {% endfor %}
-        <td class="num">{{ '{:,}'.format(p.miners) if p.miners is not none else '–' }}</td>
-        <td class="num">{{ p.blocks }}</td>
-        <td class="num">{{ ('%g%%' % p.fee_percent) if p.fee_percent is not none else '–' }}</td>
-        <td>{{ p.payout | join(', ') if p.payout else '–' }}</td>
-        <td class="num">{{ p.last_ago }}</td>
-      </tr>
-      {% endfor %}
+      {% for p in m.active_rows %}{{ pool_row(p) }}{% endfor %}
     </tbody>
+    {#
+      Idle pools (render.pool_idle: no block in 24 hours that the chain confirms, or down, or
+      no API), at the foot under a band with their count. app.js folds them; with
+      JavaScript off they stay open, dimmed. The explorer folds the same pools.
+    #}
+    {% if m.idle_rows %}
+    <tbody class="mn-idle" data-idle-fold>
+      <tr class="mn-idle-band"><td colspan="11"><span class="mn-idle-label">{{ m.idle_rows | length }} idle pool{{ 's' if m.idle_rows | length != 1 }}</span></td></tr>
+      {% for p in m.idle_rows %}{{ pool_row(p) }}{% endfor %}
+    </tbody>
+    {% endif %}
   </table>
   </div>
 </section>
 
 <section class="group mn-details" aria-labelledby="mn-each">
   <div class="group-head"><h2 id="mn-each">Each pool</h2></div>
-  {% for p in m.rows %}
-  <details class="mn-pool state-{{ p.state }}" id="pool-{{ p.slug }}">
+  {% for p in m.active_rows + m.idle_rows %}
+  <details class="mn-pool state-{{ p.state }}{% if p.idle %} is-idle{% endif %}" id="pool-{{ p.slug }}">
     <summary>
       <span class="mn-rank num">{{ p.rank }}</span>
       <span class="mn-name">{{ p.name }}</span>

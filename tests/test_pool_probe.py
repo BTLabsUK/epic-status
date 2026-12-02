@@ -25,6 +25,7 @@ import pytest
 from epic_status.config import Thresholds
 from epic_status.models import PoolHashrate, PoolProbe, Reason, State
 from epic_status.probes.pool import (
+    CUCKOO_DIFF_PER_GRAPH,
     ADAPTERS,
     PoolAdapter,
     Unreadable,
@@ -322,8 +323,9 @@ def test_iniaku_payload_parses() -> None:
     assert probe.reason is Reason.OK
     assert probe.miners == 228
     assert probe.workers == 1413
+    # Cuckoo as IniAku gives it is difficulty a second; the probe gives graphs a second.
     assert probe.hashrate == PoolHashrate(
-        randomx=17133466.289580908, progpow=21590502594.64744, cuckoo=57035.44444444444
+        randomx=17133466.289580908, progpow=21590502594.64744, cuckoo=57035.44444444444 / CUCKOO_DIFF_PER_GRAPH
     )
     assert probe.fee_percent == pytest.approx(2.0)
     assert probe.payout == ["PPLNS", "SOLO"]

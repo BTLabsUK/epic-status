@@ -34,6 +34,7 @@ from typing import Any
 
 from .db import Database, parse_iso
 from .models import Chain, Kind, PoolBlock, PoolProbe, Target
+from .probes.pool import CUCKOO_DIFF_PER_GRAPH
 
 ALGOS = ("randomx", "progpow", "cuckoo")
 #: How a header's `proof` names each algorithm.
@@ -60,6 +61,32 @@ def _iso_ts(ts: int | float | None) -> str | None:
 class Mining:
     def __init__(self, db: Database) -> None:
         self.db = db
+        self._fix_data()
+
+    def _fix_data(self) -> None:
+        """One-off corrections to what was recorded, each once (`data_fixes`).
+
+        `cuckoo-graphs` (2026-12-02): IniAku's and Epic Pool's Cuckoo figures were stored
+        as they report them, difficulty a second, until their readers converted them to
+        graphs a second (probes.pool.CUCKOO_DIFF_PER_GRAPH). Their stored Cuckoo history
+        and last good figures are divided by the same factor.
+        """
+        name = "cuckoo-graphs"
+        with self.db.tx() as conn:
+            if conn.execute("SELECT 1 FROM data_fixes WHERE name = ?", (name,)).fetchone():
+                return
+            ids = [r[0] for r in conn.execute("SELECT id FROM targets WHERE adapter IN ('iniaku', 'epicpool')")]
+            for tid in ids:
+                conn.execute("UPDATE pool_series SET hashrate_sum = hashrate_sum / ? WHERE target_id = ? AND algo = 'cuckoo'", (CUCKOO_DIFF_PER_GRAPH, tid))
+                conn.execute("UPDATE pool_series_ext SET hashrate = hashrate / ? WHERE target_id = ? AND algo = 'cuckoo'", (CUCKOO_DIFF_PER_GRAPH, tid))
+                row = conn.execute("SELECT last_ok_json FROM pool_latest WHERE target_id = ?", (tid,)).fetchone()
+                if row and row[0]:
+                    doc = json.loads(row[0])
+                    rates = doc.get("hashrate") or {}
+                    if isinstance(rates.get("cuckoo"), (int, float)):
+                        rates["cuckoo"] = rates["cuckoo"] / CUCKOO_DIFF_PER_GRAPH
+                        conn.execute("UPDATE pool_latest SET last_ok_json = ? WHERE target_id = ?", (json.dumps(doc), tid))
+            conn.execute("INSERT INTO data_fixes (name, applied_at) VALUES (?, ?)", (name, _iso(datetime.now(UTC))))
 
     # ------------------------------------------------------------------ writing
 

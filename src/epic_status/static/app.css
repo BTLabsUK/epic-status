@@ -5840,3 +5840,52 @@ input[data-state='failed'] {
     display: none;
   }
 }
+
+/* Idle pools (render.pool_idle: no block in 24 hours that the chain confirms, or down, or
+   no API): dimmed, last. On the board they are inside the folded part; on /mining they
+   fold at the foot of the table under their count (app.js, `data-idle-fold`). The
+   explorer dims and folds the same pools. */
+.rows-pools-more .row.is-idle > *,
+.mn-table tr.mn-idle-row > *,
+.mn-pool.is-idle > summary > * {
+  opacity: 0.45;
+}
+.mn-table tr.mn-idle-band > td {
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-8);
+  border-bottom: 0;
+}
+.mn-idle-label,
+.mn-idle-btn {
+  color: var(--ink-dim);
+}
+.mn-idle-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: 2.75rem;
+  margin: calc(var(--sp-8) * -1) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  position: sticky;
+  left: 0;
+}
+.mn-idle-btn:hover {
+  color: var(--ink);
+}
+.mn-idle-btn .chev {
+  transition: transform var(--dur) var(--ease);
+}
+.mn-idle-btn[aria-expanded='false'] .chev {
+  transform: rotate(-90deg);
+}
+.mn-idle.is-folded > .mn-idle-row {
+  display: none;
+}
+.mn-idle:not(.is-folded) > .mn-idle-band > td {
+  border-bottom: 1px solid var(--line);
+}

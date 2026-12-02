@@ -160,3 +160,75 @@ def test_a_claim_without_an_algorithm_needs_the_hash(db: Database) -> None:
     m.sync_chain(Chain.MAINNET)
     rows = {r["height"]: r["pool_id"] for r in db.conn.execute("SELECT height, pool_id FROM mined_blocks")}
     assert rows == {600: a, 601: None}
+
+
+# ---------------------------------------------------------------- idle pools
+
+
+def _snap_pool(slug: str, state: str, blocks: dict[str, int]) -> dict:
+    return {
+        "slug": slug, "name": slug, "url": f"https://{slug}", "state": state, "error": None,
+        "miners": None, "workers": None, "fee_percent": None, "payout": [], "last_block": None, "last_ok_at": None,
+        "algos": {k: {"hashrate": 1.0, "miners": 1, "blocks_24h": b, "share_24h": b / 10, "last_block": None} for k, b in blocks.items()},
+    }
+
+
+def test_idle_pools_go_last_and_leave_the_algorithm_cards() -> None:
+    """No block in 24 hours that the chain confirms, or down, or no API: the same rule as
+    the explorer's Mining page. Stale pools that found blocks stay."""
+    from epic_status.render import idle_slugs, mining_view
+
+    snap = {
+        "network": {"blocks_24h": {"randomx": 10, "progpow": 10, "cuckoo": 0}, "unattributed_24h": {"randomx": 7, "progpow": 9, "cuckoo": 0}},
+        "pools": [
+            _snap_pool("quiet.example", "ok", {"randomx": 0, "progpow": 0}),
+            _snap_pool("busy.example", "stale", {"randomx": 3, "progpow": 1}),
+            _snap_pool("dead.example", "down", {}),
+        ],
+    }
+    assert idle_slugs(snap) == {"quiet.example", "dead.example"}
+    v = mining_view(snap, None)
+    assert [r["slug"] for r in v["active_rows"]] == ["busy.example"]
+    assert [r["slug"] for r in v["idle_rows"]] == ["quiet.example", "dead.example"]
+    assert all(l["slug"] == "busy.example" for a in v["algos"] for l in a["legend"])
+
+
+def test_when_every_pool_is_idle_none_is_folded() -> None:
+    from epic_status.render import idle_slugs
+
+    snap = {"pools": [_snap_pool("a.example", "ok", {"progpow": 0}), _snap_pool("b.example", "down", {})]}
+    assert idle_slugs(snap) == set()
+
+
+# ---------------------------------------------------------------- cuckoo units
+
+
+def test_cuckoo_difficulty_rates_are_read_as_graphs() -> None:
+    """IniAku and Epic Pool give Cuckoo as difficulty a second; the API means graphs."""
+    from epic_status.probes.pool import CUCKOO_DIFF_PER_GRAPH, _hist_epicpool, _hist_iniaku
+
+    assert round(CUCKOO_DIFF_PER_GRAPH, 3) == 188.952
+    (row,) = _hist_iniaku({"buckets": [{"algo": "cuckoo", "ts_ms": 1795582480000, "hashrate_hps": 188952.38}]})
+    assert round(row[2]) == 1000
+    (row,) = _hist_epicpool("cuckoo")({"points": [{"t": "2026-12-02T10:00:00Z", "hashrate": 18895.238}]})
+    assert round(row[2]) == 100
+    (row,) = _hist_epicpool("progpow")({"points": [{"t": "2026-12-02T10:00:00Z", "hashrate": 5.0e9}]})
+    assert row[2] == 5.0e9
+
+
+def test_stored_cuckoo_figures_are_converted_once(db: Database) -> None:
+    from epic_status.probes.pool import CUCKOO_DIFF_PER_GRAPH
+
+    ini, rp = _pool(db, "ini.example", adapter="iniaku"), _pool(db, "rp.example", adapter="rplant")
+    m = Mining(db)
+    for t in (ini, rp):
+        m.record_probe(t, PoolProbe(ok=True, hashrate=PoolHashrate(randomx=None, progpow=None, cuckoo=188952.38)))
+    db.conn.execute("DELETE FROM data_fixes")
+    Mining(db)
+    Mining(db)   # the second construction changes nothing
+    rates = dict(db.conn.execute("SELECT target_id, hashrate_sum FROM pool_series WHERE algo = 'cuckoo'").fetchall())
+    assert round(rates[ini]) == 1000 and rates[rp] == 188952.38
+    by = {p["slug"]: p for p in m.snapshot(Chain.MAINNET)["pools"]}
+    assert round(by["ini.example"]["algos"]["cuckoo"]["hashrate"]) == 1000      # last good figures too
+    assert by["rp.example"]["algos"]["cuckoo"]["hashrate"] == 188952.38
+    assert round(188952.38 / CUCKOO_DIFF_PER_GRAPH) == 1000

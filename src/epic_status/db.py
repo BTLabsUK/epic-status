@@ -357,6 +357,13 @@ CREATE TABLE IF NOT EXISTS pool_series_ext (
     PRIMARY KEY (target_id, bucket, algo)
 );
 
+-- One-off corrections to recorded data that have run (mining.Mining._fix_data), so each
+-- runs once.
+CREATE TABLE IF NOT EXISTS data_fixes (
+    name       TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL
+);
+
 -- REAL STATE: the chain's blocks, copied from `headers` before that window trims them, and
 -- the pool each is credited to: the one pool whose claim the header confirms, else NULL.
 CREATE TABLE IF NOT EXISTS mined_blocks (

@@ -91,9 +91,9 @@
 </div>
 {% endmacro %}
 
-{% macro row(status, kind, tip) %}
+{% macro row(status, kind, tip, idle=false) %}
 {% set t = status.target %}
-<li class="row state-{{ status.state.value }}" id="row-{{ t.slug }}" data-slug="{{ t.slug }}">
+<li class="row state-{{ status.state.value }}{% if idle %} is-idle{% endif %}" id="row-{{ t.slug }}" data-slug="{{ t.slug }}">
   <span
     class="row-dot dot dot-{{ status.state.value }}{% if status.state == State.HEALTHY %} is-live{% endif %}"
     role="img"

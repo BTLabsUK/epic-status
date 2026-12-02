@@ -1461,6 +1461,29 @@
     setPartFold(foldParts[fp], foldsAlways(foldParts[fp]) || partCalm(foldParts[fp]));
   }
 
+  /* /mining: the idle pools at the foot of the table, folded under their count. The
+     band's label becomes the button; with JavaScript off the rows stay open, dimmed. */
+  [].forEach.call(document.querySelectorAll('[data-idle-fold]'), function (body) {
+    var label = body.querySelector('.mn-idle-label');
+    if (!label) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mn-idle-btn';
+    btn.textContent = label.textContent;
+    btn.insertAdjacentHTML('beforeend', CHEV);
+    label.replaceWith(btn);
+    function set(open) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      body.classList.toggle('is-folded', !open);
+    }
+    btn.addEventListener('click', function () {
+      set(btn.getAttribute('aria-expanded') !== 'true');
+    });
+    // A link to an idle pool's row (#pool-…) is below in the details, not here, so the
+    // fold stays closed on load whatever the address says.
+    set(false);
+  });
+
   /* The whole band is the target, as a folded group's heading line is. Links stay links. */
   document.addEventListener('click', function (event) {
     var band = event.target.closest('.rows[data-part-fold] > .row-band');

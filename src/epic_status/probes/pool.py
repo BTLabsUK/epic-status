@@ -162,6 +162,20 @@ def _rate(value: Any) -> float | None:
     return number
 
 
+#: Cuckoo difficulty per graph: the Cuckatoo31 graph weight, 7936, over the 42-cycle.
+#: IniAku and Epic Pool report Cuckoo as difficulty a second, the unit the official
+#: explorer prints as "Gps" (Epic Pool's network figure is the difficulty over 60 s,
+#: about 19 million); rplant, and this service, mean graphs a second, about fifty
+#: thousand for the whole network. Read as graphs, IniAku's figure was four networks.
+CUCKOO_DIFF_PER_GRAPH = 7936 / 42
+
+
+def _graphs(value: Any) -> float | None:
+    """A Cuckoo rate given as difficulty a second, in graphs a second."""
+    rate = _rate(value)
+    return rate / CUCKOO_DIFF_PER_GRAPH if rate is not None else None
+
+
 def _fee(value: Any) -> float | None:
     """A fee already in percent. Outside 0-100 it is not a fee, whatever the unit was,
     and nothing is published rather than a number that is wrong by a factor of a hundred
@@ -255,7 +269,7 @@ def _read_iniaku(payload: dict[str, Any]) -> PoolProbe:
         hashrate=PoolHashrate(
             randomx=_rate(stats.get("hashrateRandomX")),
             progpow=_rate(stats.get("hashrateProgPow")),
-            cuckoo=_rate(stats.get("hashrateCuckoo")),
+            cuckoo=_graphs(stats.get("hashrateCuckoo")),
         ),
         # Percent, as the string "2". It was the fraction "0.02" until November 2026.
         fee_percent=_fee(info.get("fee")),
@@ -305,7 +319,9 @@ def _read_epicpool(payload: dict[str, Any]) -> PoolProbe:
             last_height, last_at = height, _when(block.get("time"))
 
     def rate(name: str) -> float | None:
-        return _rate(per_algo[name].get("hashrate")) if name in per_algo else None
+        if name not in per_algo:
+            return None
+        return (_graphs if name == "cuckoo" else _rate)(per_algo[name].get("hashrate"))
 
     def miners(name: str) -> int | None:
         return _count(per_algo[name].get("miners")) if name in per_algo else None
@@ -690,7 +706,8 @@ def _blocks_rabid(body: Any) -> list[PoolBlock]:
 def _hist_iniaku(body: Any) -> list[tuple[str, int, float, int | None]]:
     out: list[tuple[str, int, float, int | None]] = []
     for r in _rows(body, "buckets"):
-        a, ms, v = _algo(r.get("algo")), _as_int(r.get("ts_ms")), _rate(r.get("hashrate_hps"))
+        a, ms = _algo(r.get("algo")), _as_int(r.get("ts_ms"))
+        v = (_graphs if a == "cuckoo" else _rate)(r.get("hashrate_hps"))
         if a and ms and v is not None:
             out.append((a, ms // 1000, v, None))
     return out
@@ -700,7 +717,7 @@ def _hist_epicpool(algo: str) -> Callable[[Any], list[tuple[str, int, float, int
     def read(body: Any) -> list[tuple[str, int, float, int | None]]:
         out: list[tuple[str, int, float, int | None]] = []
         for r in _rows(body, "points"):
-            t, v = _when(r.get("t")), _rate(r.get("hashrate"))
+            t, v = _when(r.get("t")), (_graphs if algo == "cuckoo" else _rate)(r.get("hashrate"))
             if t and v is not None:
                 out.append((algo, int(t.timestamp()), v, None))
         return out

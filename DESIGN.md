@@ -90,6 +90,13 @@ there are and how many answer, with a link to the mining page. Unlike the classi
 stays folded when one of them is not online: a small pool that stops answering is common and
 costs only its own miners, so the count turns to the warning colour instead of opening.
 
+**Idle pools are dimmed and last.** A pool is idle when the chain confirms no block from it
+in 24 hours, or it is down or has no API (`render.pool_idle`; the explorer's Mining page uses
+the same rule). On the board idle pools are never among the three open ones: they are the
+last rows of the folded part, dimmed. On `/mining` they leave the per-algorithm cards and fold
+at the foot of the table under their count (open with JavaScript off), and come last in the
+details. A stale pool that found blocks is not idle. When every pool is idle, none is folded.
+
 **The mining page compares pools.** `/mining` has three parts, the telling one first: per
 algorithm, who found the blocks (a bar of shares, the pools with something on that algorithm
 and "Others" for what no listed pool claims, and each pool's hashrate over 24 hours); one

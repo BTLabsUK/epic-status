@@ -801,15 +801,32 @@ def relay_parts(
 TOP_POOLS = 3
 
 
-def pool_parts(pools: Sequence[TargetStatus], mining: Mapping[str, Any] | None) -> tuple[list[TargetStatus], list[TargetStatus]]:
+def pool_idle(p: Mapping[str, Any]) -> bool:
+    """A pool of the mining snapshot with no block in the last 24 hours that the chain
+    confirms, or one that is down or has no API. The explorer's Mining page uses the same
+    rule, so both sites fold the same pools."""
+    return p["state"] in ("down", "unsupported") or not any(v["blocks_24h"] for v in p["algos"].values())
+
+
+def idle_slugs(mining: Mapping[str, Any] | None) -> set[str]:
+    """The idle pools, or none when every pool is idle: then there is nothing to put first."""
+    pools = (mining or {}).get("pools", [])
+    idle = {p["slug"] for p in pools if pool_idle(p)}
+    return idle if len(idle) < len(pools) else set()
+
+
+def pool_parts(pools: Sequence[TargetStatus], mining: Mapping[str, Any] | None) -> tuple[list[TargetStatus], list[TargetStatus], set[str]]:
     """The board's pools, most important first, split into the ones shown open and the
-    rest. Importance is the mining snapshot's order: blocks found in the last 24 hours,
-    checked against the chain, then ProgPow hashrate. A pool the snapshot does not know
-    keeps its place after the ones it does."""
+    rest, with the slugs of the idle ones. Importance is the mining snapshot's order:
+    blocks found in the last 24 hours, checked against the chain, then ProgPow hashrate.
+    Idle pools go last, so they are never among the open ones. A pool the snapshot does
+    not know keeps its place after the ones it does."""
     order = [p["slug"] for p in (mining or {}).get("pools", [])]
     rank = {slug: i for i, slug in enumerate(order)}
-    ranked = sorted(pools, key=lambda s: rank.get(s.target.slug, len(rank)))
-    return ranked[:TOP_POOLS], ranked[TOP_POOLS:]
+    idle = idle_slugs(mining)
+    ranked = sorted(pools, key=lambda s: (s.target.slug in idle, rank.get(s.target.slug, len(rank))))
+    top = [s for s in ranked[:TOP_POOLS] if s.target.slug not in idle]
+    return top, ranked[len(top):], idle
 
 
 def render_board(
@@ -832,7 +849,7 @@ def render_board(
     context["relays"] = snapshot.epicbox if snapshot else []
     context["em_relays"], context["classic_relays"] = relay_parts(context["relays"])
     context["pools"] = snapshot.pools if snapshot else []
-    context["top_pools"], context["more_pools"] = pool_parts(context["pools"], mining)
+    context["top_pools"], context["more_pools"], context["idle_pools"] = pool_parts(context["pools"], mining)
     context["quickcheck_enabled"] = getattr(settings, "quickcheck_enabled", True)
     context["qc"] = qc
     context["qc_input"] = qc_input
@@ -1471,7 +1488,10 @@ def mining_view(snap: Mapping[str, Any], hist: Mapping[str, Any] | None) -> dict
     """Everything the template draws: per algorithm the share bar, the chart and the
     legend; one row per pool for the table; and the details of each pool."""
     now = datetime.now(UTC)
-    pools = list(snap.get("pools", []))
+    idle = idle_slugs(snap)
+    # Idle pools last (pool_idle): left out of the algorithm cards, and folded at the foot
+    # of the table and of the details.
+    pools = sorted(snap.get("pools", []), key=lambda p: p["slug"] in idle)
     tone = {p["slug"]: POOL_TONES[min(i, len(POOL_TONES) - 1)] for i, p in enumerate(pools)}
     net = snap["network"]["blocks_24h"]
     others = snap["network"]["unattributed_24h"]
@@ -1480,7 +1500,8 @@ def mining_view(snap: Mapping[str, Any], hist: Mapping[str, Any] | None) -> dict
     for key, name, hw in MINING_ALGOS:
         # In an algorithm's card, only the pools with something on it: hashrate or blocks.
         # Every pool is in the table below, zeros included.
-        mining = [p for p in pools if key in p["algos"] and ((p["algos"][key]["hashrate"] or 0) > 0 or p["algos"][key]["blocks_24h"] > 0)]
+        mining = [p for p in pools if p["slug"] not in idle and key in p["algos"]
+                  and ((p["algos"][key]["hashrate"] or 0) > 0 or p["algos"][key]["blocks_24h"] > 0)]
         total = net.get(key, 0)
         segs, x = [], 0.0
         legend = []
@@ -1516,7 +1537,7 @@ def mining_view(snap: Mapping[str, Any], hist: Mapping[str, Any] | None) -> dict
             "rates": {k: _rate_text(k, p["algos"][k]["hashrate"]) if k in p["algos"] else None for k, _, _ in MINING_ALGOS},
             "miners_by": {k: p["algos"][k]["miners"] for k, _, _ in MINING_ALGOS if k in p["algos"]},
             "shares": {k: f"{p['algos'][k]['share_24h'] * 100:.1f}%" for k, _, _ in MINING_ALGOS if k in p["algos"] and p["algos"][k]["blocks_24h"]},
-            "top_share": share, "last_ago": _ago((p.get("last_block") or {}).get("at"), now),
+            "idle": p["slug"] in idle, "top_share": share, "last_ago": _ago((p.get("last_block") or {}).get("at"), now),
             "checked_ago": _ago(p.get("last_ok_at"), now),
             "spark": {k: _line(series.get(p["slug"], {}).get("hashrate", {}).get(k) or [], 120.0, 24.0,
                                max([0.0] + [v for v in (series.get(p["slug"], {}).get("hashrate", {}).get(k) or []) if v is not None]))
@@ -1526,6 +1547,7 @@ def mining_view(snap: Mapping[str, Any], hist: Mapping[str, Any] | None) -> dict
     claimed = sum(net.values()) - sum(others.values())
     return {
         "algos": algos, "rows": rows,
+        "active_rows": [r for r in rows if not r["idle"]], "idle_rows": [r for r in rows if r["idle"]],
         "listed": len(pools), "answering": sum(p["state"] == "ok" for p in pools), "live": len(live),
         "blocks": sum(net.values()), "claimed_share": f"{claimed / sum(net.values()) * 100:.0f}%" if sum(net.values()) else "–",
         "since": hist.get("since") if hist else None,
