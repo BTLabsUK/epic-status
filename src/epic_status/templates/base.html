@@ -75,6 +75,8 @@
              history, not mainnet's. `chain_query` is empty on mainnet. #}
           <a href="/{{ chain_query }}"{% if page == 'board' %} aria-current="page"{% endif %}>Status</a>
           <a href="/history{{ chain_query }}"{% if page == 'history' %} aria-current="page"{% endif %}>History</a>
+          {# Mainnet only: nobody runs a public pool on the test network. #}
+          <a href="/mining"{% if page == 'mining' %} aria-current="page"{% endif %}>Mining</a>
           {% if submissions_enabled %}
           {# No chain on this one: the form only accepts mainnet submissions, so carrying
              floonet here would promise something the page does not do. #}

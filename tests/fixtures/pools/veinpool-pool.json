@@ -1,0 +1,98 @@
+{
+ "pool": {
+  "address": "",
+  "algoStats": {
+   "cuckoo": {
+    "hashrate": 0.0,
+    "miners": 0,
+    "workers": 0
+   },
+   "progpow": {
+    "hashrate": 1036830357.2501929,
+    "miners": 21,
+    "workers": 25
+   },
+   "randomx": {
+    "hashrate": 6666.666666666666,
+    "miners": 1,
+    "workers": 2
+   }
+  },
+  "blocksByScheme": {
+   "PPLNS": 130,
+   "SOLO": 18
+  },
+  "coin": {
+   "algorithm": "ProgPow",
+   "canonicalName": "Epic Cash",
+   "family": "epic",
+   "name": "Epic Cash",
+   "symbol": "EPIC",
+   "type": "EPIC"
+  },
+  "id": "epic1",
+  "lastPoolBlockTime": "2026-12-02T11:36:05Z",
+  "networkStats": {
+   "blockHeight": 3823797,
+   "blockReward": 0.9889,
+   "connectedPeers": 27,
+   "lastNetworkBlockTime": "2026-12-02T11:54:59Z",
+   "networkDifficulty": 2168242931903.0,
+   "networkHashrate": 36137382198.38333,
+   "networkType": "mainnet",
+   "nextBlockAlgorithm": "progpow",
+   "rewardType": "POW",
+   "syncStatus": "no_sync"
+  },
+  "paymentProcessing": {
+   "enabled": true,
+   "extra": {
+    "minimumConfirmations": 1450,
+    "schemes": {
+     "PPLNS": 1.0,
+     "SOLO": 1.0
+    },
+    "withdrawMinimum": 0.5
+   },
+   "minimumPayment": 0.1,
+   "payoutScheme": "PPLNS"
+  },
+  "poolFeePercent": 1.0,
+  "poolStats": {
+   "connectedMiners": 21,
+   "connectedWorkers": 27,
+   "poolHashrate": 1036830357.2501929,
+   "sharesPerSecond": 1.0533333333333337
+  },
+  "ports": {
+   "3150": {
+    "difficulty": 1000000000,
+    "fee": 1.0,
+    "listenAddress": "0.0.0.0",
+    "name": "PPLNS",
+    "payoutScheme": "PPLNS"
+   },
+   "3152": {
+    "difficulty": 1000000000,
+    "fee": 1.0,
+    "listenAddress": "0.0.0.0",
+    "name": "SOLO",
+    "payoutScheme": "SOLO"
+   }
+  },
+  "schemeStats": {
+   "PPLNS": {
+    "hashrate": 980170380.1533933,
+    "miners": 20,
+    "workers": 25
+   },
+   "SOLO": {
+    "hashrate": 56666666.666666664,
+    "miners": 1,
+    "workers": 2
+   }
+  },
+  "totalBlocks": 148,
+  "totalPaid": 127.440136933583
+ }
+}

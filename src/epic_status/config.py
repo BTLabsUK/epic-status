@@ -55,6 +55,9 @@ class Cadence(BaseModel):
     websocket `GetVersion` answer changes, which is what a software switch looks like."""
     epicmail_timeout_s: float = 5.0
     pool_s: float = 30.0
+    # Each pool's list of found blocks (mining.py): a day of blocks changes slowly, and
+    # one pool's list is ~130 KB.
+    pool_blocks_s: float = 300.0
     """Pools are third-party web apps, not protocol daemons: a stats endpoint is
     usually a database aggregate behind a framework, and one of the two measured
     here takes over two seconds to answer. Five-second polling of that is rude and
@@ -311,7 +314,9 @@ def _pool_target(raw: dict[str, object]) -> Target:
     """
     host = str(raw["display_host"])
     adapter = str(raw["adapter"])
-    if adapter not in pool_adapters():
+    # "none": a pool that exists but has no reader yet. Listed by the mining API as
+    # unsupported, never probed, never a row on the board (it would only ever be red).
+    if adapter != "none" and adapter not in pool_adapters():
         raise ValueError(
             f"pool {host!r} names adapter {adapter!r}, which is not in probes.pool."
             f" Known: {sorted(pool_adapters())}"

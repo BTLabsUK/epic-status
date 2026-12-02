@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% set page = 'mining' %}
+{% block title %}Mining — {{ site_name }}{% endblock %}
+
+{% block content %}
+{#
+  Who finds Epic's blocks, and what every pool reports (mining.py, render.mining_view).
+  Three parts, most telling first: per algorithm, the blocks of the last 24 hours by the
+  pool that found them, with each pool's hashrate over the day; then every pool in one
+  table, to compare; then each pool's details, folded. Shares are counts of blocks the
+  chain confirms, so "Others" is what no listed pool found. Hashrate is per algorithm:
+  the three are not one unit, and there is no total.
+#}
+<div class="page-head">
+  <h1>Mining</h1>
+  <dl class="mn-facts">
+    <div><dt>Blocks, 24 h</dt><dd class="num">{{ '{:,}'.format(m.blocks) }}</dd></div>
+    <div><dt>Found by listed pools</dt><dd class="num">{{ m.claimed_share }}</dd></div>
+    <div><dt>Pools</dt><dd class="num">{{ m.answering }}<span class="denom">/{{ m.listed }}</span></dd></div>
+  </dl>
+</div>
+
+<section class="group group-primary mn-algos" aria-label="Blocks by pool">
+  {% for a in m.algos %}
+  <article class="mn-algo">
+    <header class="mn-algo-head">
+      <h2>{{ a.name }} <span class="mn-hw">{{ a.hw }}</span></h2>
+      <span class="mn-count num">{{ '{:,}'.format(a.blocks) }} blocks</span>
+    </header>
+    <svg class="mn-share" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="{{ a.name }} blocks of the last 24 hours by pool">
+      <rect class="mn-share-bg" x="0" y="0" width="100" height="6" />
+      {% for s in a.segs %}<rect class="{{ 'mn-seg-others' if s.name == 'Others' else 'mn-seg' }}" x="{{ '%.3f' % s.x }}" y="0" width="{{ '%.3f' % (s.w - 0.25 if s.w > 0.5 else s.w) }}" height="6" fill-opacity="{{ s.o if s.name != 'Others' else 1 }}"><title>{{ s.name }}</title></rect>{% endfor %}
+    </svg>
+    <ol class="mn-legend">
+      {% for l in a.legend %}
+      <li class="{% if l.state not in ('ok', 'stale') %}is-quiet{% endif %}">
+        <svg class="mn-key" viewBox="0 0 10 10" aria-hidden="true"><rect class="mn-seg" width="10" height="10" rx="2" fill-opacity="{{ l.o }}" /></svg>
+        <span class="mn-name">{{ l.name }}</span>
+        <span class="mn-rate num">{{ l.rate }}</span>
+        <span class="mn-blocks num">{{ l.blocks }} blocks</span>
+        <b class="num">{{ l.share }}</b>
+      </li>
+      {% endfor %}
+      {% if a.others %}
+      <li class="is-others">
+        <svg class="mn-key" viewBox="0 0 10 10" aria-hidden="true"><rect class="mn-seg-others" width="10" height="10" rx="2" /></svg>
+        <span class="mn-name">Others</span><span class="mn-rate"></span>
+        <span class="mn-blocks num">{{ a.others }} blocks</span><b class="num">{{ a.others_share }}</b>
+      </li>
+      {% endif %}
+    </ol>
+    {% if a.lines %}
+    <figure class="mn-chart">
+      <svg viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="{{ a.name }} hashrate of each pool over 24 hours">
+        <line class="mn-grid" x1="0" y1="89.5" x2="300" y2="89.5" />
+        <line class="mn-grid" x1="0" y1="45" x2="300" y2="45" />
+        {% for l in a.lines %}<path class="mn-line" d="{{ l.d }}" stroke-opacity="{{ l.o }}"><title>{{ l.name }}</title></path>{% endfor %}
+      </svg>
+      <figcaption><span>24 h</span><span class="num">{{ a.top }}</span></figcaption>
+    </figure>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section class="group mn-table-group" aria-labelledby="mn-all">
+  <div class="group-head">
+    <h2 id="mn-all">All pools</h2>
+    <span class="group-count"><a href="/api/v1/mining.json">mining.json</a></span>
+  </div>
+  <div class="mn-scroll">
+  <table class="mn-table">
+    <thead>
+      <tr>
+        <th scope="col" class="mn-c-rank">#</th>
+        <th scope="col">Pool</th>
+        <th scope="col">State</th>
+        <th scope="col" class="num">RandomX</th>
+        <th scope="col" class="num">ProgPow</th>
+        <th scope="col" class="num">Cuckoo</th>
+        <th scope="col" class="num">Miners</th>
+        <th scope="col" class="num">Blocks, 24 h</th>
+        <th scope="col" class="num">Fee</th>
+        <th scope="col">Payout</th>
+        <th scope="col" class="num">Last block</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in m.rows %}
+      <tr class="state-{{ p.state }}">
+        <td class="mn-c-rank num">{{ p.rank }}</td>
+        <th scope="row"><a href="#pool-{{ p.slug }}">{{ p.name }}</a><span class="mn-host">{{ p.url | replace('https://', '') }}</span></th>
+        <td><span class="mn-state mn-state-{{ p.state }}">{{ {'ok': 'Online', 'stale': 'Stale', 'down': 'Down', 'unsupported': 'No API'}[p.state] }}</span></td>
+        {% for k in ('randomx', 'progpow', 'cuckoo') %}
+        <td class="num">{% if p.rates[k] is none %}<span class="mn-dim">–</span>{% else %}{{ p.rates[k] }}{% if k in p.shares %}<span class="mn-sub">{{ p.shares[k] }} of blocks</span>{% endif %}{% endif %}</td>
+        {% endfor %}
+        <td class="num">{{ '{:,}'.format(p.miners) if p.miners is not none else '–' }}</td>
+        <td class="num">{{ p.blocks }}</td>
+        <td class="num">{{ ('%g%%' % p.fee_percent) if p.fee_percent is not none else '–' }}</td>
+        <td>{{ p.payout | join(', ') if p.payout else '–' }}</td>
+        <td class="num">{{ p.last_ago }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="group mn-details" aria-labelledby="mn-each">
+  <div class="group-head"><h2 id="mn-each">Each pool</h2></div>
+  {% for p in m.rows %}
+  <details class="mn-pool state-{{ p.state }}" id="pool-{{ p.slug }}">
+    <summary>
+      <span class="mn-rank num">{{ p.rank }}</span>
+      <span class="mn-name">{{ p.name }}</span>
+      <span class="mn-state mn-state-{{ p.state }}">{{ {'ok': 'Online', 'stale': 'Stale', 'down': 'Down', 'unsupported': 'No API'}[p.state] }}</span>
+      <span class="mn-sum num">{{ p.blocks }} blocks in 24 h</span>
+    </summary>
+    <div class="mn-pool-body">
+      <dl class="mn-kv">
+        <div><dt>Site</dt><dd><a href="{{ p.url }}" rel="noreferrer">{{ p.url | replace('https://', '') }}</a></dd></div>
+        <div><dt>Fee</dt><dd class="num">{{ ('%g%%' % p.fee_percent) if p.fee_percent is not none else '–' }}</dd></div>
+        <div><dt>Payout</dt><dd>{{ p.payout | join(', ') if p.payout else '–' }}</dd></div>
+        <div><dt>Miners</dt><dd class="num">{{ '{:,}'.format(p.miners) if p.miners is not none else '–' }}</dd></div>
+        <div><dt>Workers</dt><dd class="num">{{ '{:,}'.format(p.workers) if p.workers is not none else '–' }}</dd></div>
+        <div><dt>Last answer</dt><dd class="num">{{ p.checked_ago }}{% if p.checked_ago != '–' %} ago{% endif %}</dd></div>
+        {% if p.error %}<div class="mn-kv-wide"><dt>API</dt><dd class="mn-err">{{ p.error }}</dd></div>{% endif %}
+      </dl>
+      {% if p.algos %}
+      <table class="mn-sub-table">
+        <thead><tr><th scope="col">Algorithm</th><th scope="col" class="num">Hashrate</th><th scope="col">24 h</th><th scope="col" class="num">Miners</th><th scope="col" class="num">Blocks, 24 h</th><th scope="col" class="num">Last block</th></tr></thead>
+        <tbody>
+          {% for k, v in p.algos.items() %}
+          <tr>
+            <th scope="row">{{ algo_names[k] }}</th>
+            <td class="num">{{ p.rates[k] }}</td>
+            <td>{% if p.spark.get(k) %}<svg class="mn-spark" viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path d="{{ p.spark[k] }}" /></svg>{% else %}<span class="mn-dim">–</span>{% endif %}</td>
+            <td class="num">{{ '{:,}'.format(v.miners) if v.miners is not none else '–' }}</td>
+            <td class="num">{{ v.blocks_24h }}{% if v.blocks_24h %} <span class="mn-sub">{{ '%.1f%%' % (v.share_24h * 100) }}</span>{% endif %}</td>
+            <td class="num">{% if v.last_block %}{{ '{:,}'.format(v.last_block.height) }}{% else %}–{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+</section>
+{% endblock %}

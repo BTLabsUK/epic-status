@@ -1,0 +1,41 @@
+{
+ "blocks": [
+  "ef17a4eb4317be92ef0c9fbf1cc1f7a5469904f332578f3d9fb4c68a6cef539a:00:3823751:esTestAddressScrubbedForTheRepository.rig:1796210097:PEND:0.9889:1659467176:37:1659467176:eu1:PROP:47",
+  "b020ec1bf23d9938f2d8f54c3e993601750fa9747e840c3e84a2cb72ff7a5148:00:3823708:esTestAddressScrubbedForTheRepository.rig:1796207064:PEND:0.9889:1805267234:93:1805267234:eu1:PROP:90",
+  "94b5812a7cdf1c3739c8e5dfff2610cd3d1005d5d5a48fae5f702789abef2234:00:3823556:esTestAddressScrubbedForTheRepository.rig:1796197905:PEND:1.0029:1789001058:7:1789001058:eu1:PROP:242",
+  "d891e4582ac5623f7c1aeb7c5717cd1feee1bf90ce87d1611c49e0346d14796b:00:3823541:esTestAddressScrubbedForTheRepository.rig:1796197197:PEND:0.9889:1770610746:26:1770610746:eu1:PROP:257",
+  "f5bfadee20ab31ccabee8947a99e5efdba46430b3391b62469e8a5de3c218c06:00:3823493:esTestAddressScrubbedForTheRepository.rig:1796194611:PEND:0.9889:1753999347:17:1753999347:eu1:PROP:305"
+ ],
+ "pool": {
+  "hr": 139140,
+  "hrs": 0,
+  "mc": 4,
+  "wc": 13,
+  "wcs": 0,
+  "sc": 361660410,
+  "cbe": 21,
+  "e24": 58,
+  "b24": 11,
+  "blocks": 57,
+  "np": 1796199993,
+  "health": "022220",
+  "net100": [
+   16958093757,
+   19294498962,
+   23663443669
+  ],
+  "time100": [
+   60.9,
+   52.9,
+   45.2
+  ]
+ },
+ "net": {
+  "hr": 13355830,
+  "d": 1669478788,
+  "nodes": "29",
+  "v": "MW/Epic 4.1.2",
+  "nb": "3823799:98890000:1796212655:1669478788",
+  "rat": 1
+ }
+}

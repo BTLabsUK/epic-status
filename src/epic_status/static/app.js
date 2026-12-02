@@ -1445,12 +1445,20 @@
         if (b) b.textContent = String(ok);
         sum.classList.toggle('is-short', ok < total);
       }
-      if (list.classList.contains('is-part-folded') && !partCalm(list)) setPartFold(list, false);
+      if (list.classList.contains('is-part-folded') && !partCalm(list) && !foldsAlways(list)) setPartFold(list, false);
     }
   }
 
+  /* `data-part-fold="always"`: the pools past the first three. Folded on load whatever
+     their state, and not opened by a fault, because a small pool that stops answering is
+     common and costs only its own miners; the band's count turns to the warning colour
+     instead, so the fault is still on screen. */
+  function foldsAlways(list) {
+    return list.getAttribute('data-part-fold') === 'always';
+  }
+
   for (var fp = 0; fp < foldParts.length; fp++) {
-    setPartFold(foldParts[fp], partCalm(foldParts[fp]));
+    setPartFold(foldParts[fp], foldsAlways(foldParts[fp]) || partCalm(foldParts[fp]));
   }
 
   /* The whole band is the target, as a folded group's heading line is. Links stay links. */

@@ -292,7 +292,25 @@ MINEFLEET_BLOCKS_RANDOMX: list[dict[str, Any]] = [
     }
 ]
 
-PAYLOADS = {"iniaku": INIAKU, "epicpool": EPICPOOL, "minefleet": MINEFLEET}
+import json as _json
+from pathlib import Path as _Path
+
+_REC = _Path(__file__).parent / "fixtures" / "pools"
+
+
+def _rec(name: str) -> Any:
+    return _json.loads((_REC / f"{name}.json").read_text(encoding="utf-8"))
+
+
+# Recorded 2 Dec 2026 (miners' addresses replaced); the readers' own tests are in test_pool_probe_more.py.
+PAYLOADS = {
+    "iniaku": INIAKU, "epicpool": EPICPOOL, "minefleet": MINEFLEET,
+    "veinpool": _rec("veinpool-pool"), "kobold": _rec("kobold-stats"), "rplant": _rec("rplant-stats"),
+    "poolpay": _rec("poolpay-stats"), "rabid": _rec("rabid-summary"),
+}
+#: The APIs that publish every field the board's row and panel show; the others leave
+#: some None (see test_pool_probe_more.py for what each does publish).
+FULL = ("iniaku", "epicpool", "minefleet")
 
 
 # ------------------------------------------------------------------ real payloads
@@ -407,7 +425,7 @@ def test_probe_pool_fetches_the_extras_and_survives_their_failure(fail: bool) ->
     assert probe.last_block_height == (None if fail else 3811146)
 
 
-@pytest.mark.parametrize("name", sorted(PAYLOADS))
+@pytest.mark.parametrize("name", FULL)
 def test_every_reader_fills_the_same_output(name: str) -> None:
     """THE POINT of the parser: whichever API answered, the board is fed one shape."""
     probe = parse_pool_stats(PAYLOADS[name], ADAPTERS[name])

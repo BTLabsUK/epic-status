@@ -1,0 +1,32 @@
+[
+ {
+  "blockHeight": 3815727,
+  "confirmationProgress": 0.0,
+  "created": "2026-11-26T21:53:31Z",
+  "effort": 0.03300779489967974,
+  "hash": "00bbb6dfdb84d8b7e4c5e2d503c3d429fd422fa04661bc0e7eee0b33ca074a5b",
+  "infoLink": "https://explorer.epiccash.com/blockdetail/00bbb6dfdb84d8b7e4c5e2d503c3d429fd422fa04661bc0e7eee0b33ca074a5b",
+  "miner": "esTestAddressScrubbedForTheRepository",
+  "networkDifficulty": 1901644887994.0,
+  "payoutScheme": "PPLNS",
+  "poolId": "epic1",
+  "reward": 0.9889,
+  "status": "orphaned",
+  "worker": "5090x1ff44"
+ },
+ {
+  "blockHeight": 3805209,
+  "confirmationProgress": 0.0,
+  "created": "2026-11-19T16:28:15Z",
+  "effort": 0.4030881761568953,
+  "hash": "131ad3d0ecb8a4fa0741b292e32955ad137c2fd23630ea746a24ca947191cfc8",
+  "infoLink": "https://explorer.epiccash.com/blockdetail/131ad3d0ecb8a4fa0741b292e32955ad137c2fd23630ea746a24ca947191cfc8",
+  "miner": "esTestAddressScrubbedForTheRepository",
+  "networkDifficulty": 1606623673861.0,
+  "payoutScheme": "PPLNS",
+  "poolId": "epic1",
+  "reward": 0.9889,
+  "status": "orphaned",
+  "worker": "rig3A0E6A_rig3A0E6A"
+ }
+]

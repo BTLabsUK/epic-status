@@ -797,6 +797,21 @@ def relay_parts(
     return first, second
 
 
+#: Pools shown open on the board; the rest fold under a band with a count.
+TOP_POOLS = 3
+
+
+def pool_parts(pools: Sequence[TargetStatus], mining: Mapping[str, Any] | None) -> tuple[list[TargetStatus], list[TargetStatus]]:
+    """The board's pools, most important first, split into the ones shown open and the
+    rest. Importance is the mining snapshot's order: blocks found in the last 24 hours,
+    checked against the chain, then ProgPow hashrate. A pool the snapshot does not know
+    keeps its place after the ones it does."""
+    order = [p["slug"] for p in (mining or {}).get("pools", [])]
+    rank = {slug: i for i, slug in enumerate(order)}
+    ranked = sorted(pools, key=lambda s: rank.get(s.target.slug, len(rank)))
+    return ranked[:TOP_POOLS], ranked[TOP_POOLS:]
+
+
 def render_board(
     *,
     snapshot: Snapshot | None,
@@ -806,15 +821,18 @@ def render_board(
     qc: QuickCheckResult | None = None,
     qc_input: str = "",
     icons: Mapping[tuple[str, str], Any] | None = None,
+    mining: Mapping[str, Any] | None = None,
 ) -> str:
     """The board. `qc` is a quick-check result to render already open — the no-JavaScript
-    path, where the check is a form post and the answer is the whole page again."""
+    path, where the check is a form post and the answer is the whole page again. `mining`
+    is the mining snapshot (mining.py): it orders the pools by the blocks they found."""
     context = _base_context(snapshot, settings, chain=chain, chains=chains, page="board")
     context["countries"] = _country_options()
     context["nodes"] = snapshot.nodes if snapshot else []
     context["relays"] = snapshot.epicbox if snapshot else []
     context["em_relays"], context["classic_relays"] = relay_parts(context["relays"])
     context["pools"] = snapshot.pools if snapshot else []
+    context["top_pools"], context["more_pools"] = pool_parts(context["pools"], mining)
     context["quickcheck_enabled"] = getattr(settings, "quickcheck_enabled", True)
     context["qc"] = qc
     context["qc_input"] = qc_input
@@ -1388,3 +1406,141 @@ def render_donate(
     context = _base_context(None, settings)
     context["donate_addresses"] = addresses
     return _environment().get_template("donate.html").render(**context)
+
+
+# ---------------------------------------------------------------------- mining page
+#
+# /mining: who finds Epic's blocks and what every pool reports, from the mining collector
+# (mining.py). Server-rendered like the rest of the site: the charts are inline SVG whose
+# geometry is worked out here, since the CSP allows no inline style and the page needs no
+# script to be right.
+
+MINING_ALGOS = (("randomx", "RandomX", "CPU"), ("progpow", "ProgPow", "GPU"), ("cuckoo", "Cuckoo", "ASIC"))
+#: Pools told apart by tone, most important first; past the fifth they share the last.
+#: The strongest is still below full ink: a share is not an alarm (DESIGN.md, calm when fine).
+POOL_TONES = (0.72, 0.52, 0.38, 0.28, 0.2)
+
+
+def _rate_text(algo: str, value: float | None) -> str:
+    """A hashrate as the board writes it: RandomX in MH/s or kH/s, ProgPow in GH/s or
+    MH/s, Cuckoo in graphs/s."""
+    if value is None:
+        return "–"
+    if algo == "cuckoo":
+        return f"{value / 1000:,.1f} kGps" if value >= 1000 else f"{value:,.0f} Gps"
+    for div, unit in ((1e9, "GH/s"), (1e6, "MH/s"), (1e3, "kH/s")):
+        if value >= div:
+            return f"{value / div:,.2f} {unit}"
+    return f"{value:,.0f} H/s"
+
+
+def _ago(iso: str | None, now: datetime) -> str:
+    try:
+        when = datetime.fromisoformat(iso.replace("Z", "+00:00")) if iso else None
+    except ValueError:
+        when = None
+    if when is None:
+        return "–"
+    s = max(0, int((now - when).total_seconds()))
+    if s < 90:
+        return f"{s} s"
+    if s < 5400:
+        return f"{round(s / 60)} min"
+    if s < 172_800:
+        return f"{s / 3600:.0f} h"
+    return f"{s / 86400:.0f} d"
+
+
+def _line(values: list[float | None], width: float, height: float, top: float) -> str:
+    """An SVG path through the known points, broken where a value is unknown."""
+    n = len(values)
+    if n < 2 or top <= 0:
+        return ""
+    out, pen = [], False
+    for i, v in enumerate(values):
+        if v is None:
+            pen = False
+            continue
+        x, y = i / (n - 1) * width, height - v / top * (height - 2) - 1
+        out.append(f"{'L' if pen else 'M'}{x:.1f} {y:.1f}")
+        pen = True
+    return "".join(out)
+
+
+def mining_view(snap: Mapping[str, Any], hist: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Everything the template draws: per algorithm the share bar, the chart and the
+    legend; one row per pool for the table; and the details of each pool."""
+    now = datetime.now(UTC)
+    pools = list(snap.get("pools", []))
+    tone = {p["slug"]: POOL_TONES[min(i, len(POOL_TONES) - 1)] for i, p in enumerate(pools)}
+    net = snap["network"]["blocks_24h"]
+    others = snap["network"]["unattributed_24h"]
+    series = {p["slug"]: p for p in (hist or {}).get("pools", [])}
+    algos = []
+    for key, name, hw in MINING_ALGOS:
+        # In an algorithm's card, only the pools with something on it: hashrate or blocks.
+        # Every pool is in the table below, zeros included.
+        mining = [p for p in pools if key in p["algos"] and ((p["algos"][key]["hashrate"] or 0) > 0 or p["algos"][key]["blocks_24h"] > 0)]
+        total = net.get(key, 0)
+        segs, x = [], 0.0
+        legend = []
+        for p in sorted(mining, key=lambda q: -q["algos"][key]["blocks_24h"]):
+            b = p["algos"][key]["blocks_24h"]
+            w = b / total * 100 if total else 0.0
+            if w > 0:
+                segs.append({"x": x, "w": w, "o": tone[p["slug"]], "name": p["name"]})
+                x += w
+            legend.append({"name": p["name"], "slug": p["slug"], "o": tone[p["slug"]], "blocks": b,
+                           "share": f"{b / total * 100:.1f}%" if total else "–",
+                           "rate": _rate_text(key, p["algos"][key]["hashrate"]), "state": p["state"]})
+        if total and others.get(key):
+            segs.append({"x": x, "w": others[key] / total * 100, "o": 0.0, "name": "Others"})
+        lines, top = [], 0.0
+        for p in mining:
+            ys = series.get(p["slug"], {}).get("hashrate", {}).get(key) or []
+            top = max([top] + [v for v in ys if v is not None])
+        for p in mining:
+            ys = series.get(p["slug"], {}).get("hashrate", {}).get(key) or []
+            d = _line(ys, 300.0, 90.0, top)
+            if d:
+                lines.append({"d": d, "o": tone[p["slug"]], "name": p["name"]})
+        algos.append({"key": key, "name": name, "hw": hw, "blocks": total, "others": others.get(key, 0),
+                      "others_share": f"{others.get(key, 0) / total * 100:.1f}%" if total else "–",
+                      "segs": segs, "legend": legend, "lines": lines[::-1], "top": _rate_text(key, top) if top else None})
+    rows = []
+    for i, p in enumerate(pools):
+        blocks = sum(v["blocks_24h"] for v in p["algos"].values())
+        share = max((v["share_24h"] for v in p["algos"].values()), default=0.0)
+        rows.append({
+            **p, "rank": i + 1, "o": tone[p["slug"]], "blocks": blocks,
+            "rates": {k: _rate_text(k, p["algos"][k]["hashrate"]) if k in p["algos"] else None for k, _, _ in MINING_ALGOS},
+            "miners_by": {k: p["algos"][k]["miners"] for k, _, _ in MINING_ALGOS if k in p["algos"]},
+            "shares": {k: f"{p['algos'][k]['share_24h'] * 100:.1f}%" for k, _, _ in MINING_ALGOS if k in p["algos"] and p["algos"][k]["blocks_24h"]},
+            "top_share": share, "last_ago": _ago((p.get("last_block") or {}).get("at"), now),
+            "checked_ago": _ago(p.get("last_ok_at"), now),
+            "spark": {k: _line(series.get(p["slug"], {}).get("hashrate", {}).get(k) or [], 120.0, 24.0,
+                               max([0.0] + [v for v in (series.get(p["slug"], {}).get("hashrate", {}).get(k) or []) if v is not None]))
+                      for k, _, _ in MINING_ALGOS if k in p["algos"]},
+        })
+    live = [p for p in pools if p["state"] in ("ok", "stale")]
+    claimed = sum(net.values()) - sum(others.values())
+    return {
+        "algos": algos, "rows": rows,
+        "listed": len(pools), "answering": sum(p["state"] == "ok" for p in pools), "live": len(live),
+        "blocks": sum(net.values()), "claimed_share": f"{claimed / sum(net.values()) * 100:.0f}%" if sum(net.values()) else "–",
+        "since": hist.get("since") if hist else None,
+    }
+
+
+def render_mining(
+    *,
+    snapshot: Snapshot | None,
+    settings: Settings,
+    mining: Mapping[str, Any],
+    history: Mapping[str, Any] | None,
+    chains: Sequence[Chain] = (),
+) -> str:
+    context = _base_context(snapshot, settings, chain=Chain.MAINNET, chains=chains, page="mining")
+    context["m"] = mining_view(mining, history)
+    context["algo_names"] = {k: n for k, n, _ in MINING_ALGOS}
+    return _environment().get_template("mining.html").render(**context)

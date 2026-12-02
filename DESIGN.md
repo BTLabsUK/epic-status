@@ -82,6 +82,22 @@ table divides the four metric tracks to suit these values and keeps their combin
 so Location and every column after it line up with the other two tables. On a phone the
 row keeps four cells and the panel carries the hashrate.
 
+**Pools are shown most important first, three open.** The board's pool table lists the
+pools by the blocks they found in the last 24 hours, as the chain confirms them (see
+`mining.py`), then by ProgPow hashrate. The first three are rows as before; the rest are a
+second part of the same table, folded at every width under a band that says how many more
+there are and how many answer, with a link to the mining page. Unlike the classic relays it
+stays folded when one of them is not online: a small pool that stops answering is common and
+costs only its own miners, so the count turns to the warning colour instead of opening.
+
+**The mining page compares pools.** `/mining` has three parts, the telling one first: per
+algorithm, who found the blocks (a bar of shares, the pools with something on that algorithm
+and "Others" for what no listed pool claims, and each pool's hashrate over 24 hours); one
+table of every pool, ranked; and each pool's details folded (`<details>`, no script). Pools
+are told apart by tone of the ink, strongest first and never full strength: a share is not a
+state, so it takes no state colour, and gold stays the brand's. The charts are inline SVG
+with their geometry in attributes, because the CSP allows no inline style.
+
 **The quick node check sits beside the verdict.** On a wide screen it takes the right half
 of the hero, which was empty; below 1100px it follows the verdict, facts and freshness line
 and precedes the node list — network first, then "is it my node", then the list. Closed it

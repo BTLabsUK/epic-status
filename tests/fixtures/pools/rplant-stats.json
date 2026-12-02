@@ -1,0 +1,92 @@
+{
+ "time": "1796212599",
+ "global": {
+  "workers": 3814,
+  "hashrate": 0
+ },
+ "algos": {
+  "cuckatoo_epic": {
+   "workers": 0,
+   "hashrate": 0
+  },
+  "progpow_epic": {
+   "workers": 5,
+   "hashrate": 34275368
+  },
+  "randomepic": {
+   "workers": 13,
+   "hashrate": 111975
+  }
+ },
+ "pools": {
+  "epic-cuckoo": {
+   "hashrate": 0,
+   "algorithm": "cuckatoo_epic",
+   "symbol": "EPIC",
+   "name": "epic-cuckoo",
+   "fee": 1,
+   "feeSolo": 2,
+   "minimumPayment": 1,
+   "paymentMode": "prop",
+   "blocks": {
+    "pending": 2,
+    "confirmed": 43,
+    "orphaned": 1
+   },
+   "poolStats": {
+    "minerCount": 0,
+    "workerCount": 0,
+    "totalPaid": 42.51,
+    "networkSols": 50644,
+    "networkBlocks": 3823798,
+    "networkDiff": 1157568064
+   }
+  },
+  "epic-progpow": {
+   "hashrate": 34275368,
+   "algorithm": "progpow_epic",
+   "symbol": "EPIC",
+   "name": "epic-progpow",
+   "fee": 1,
+   "feeSolo": 2,
+   "minimumPayment": 1,
+   "paymentMode": "prop",
+   "blocks": {
+    "pending": 1,
+    "confirmed": 43,
+    "orphaned": 1
+   },
+   "poolStats": {
+    "minerCount": 1,
+    "workerCount": 5,
+    "totalPaid": 42.51,
+    "networkSols": 17270483490,
+    "networkBlocks": 3823798,
+    "networkDiff": 2158810436233
+   }
+  },
+  "epic-randomx": {
+   "hashrate": 111975,
+   "algorithm": "randomepic",
+   "symbol": "EPIC",
+   "name": "epic-randomx",
+   "fee": 1,
+   "feeSolo": 2,
+   "minimumPayment": 1,
+   "paymentMode": "prop",
+   "blocks": {
+    "pending": 11,
+    "confirmed": 43,
+    "orphaned": 1
+   },
+   "poolStats": {
+    "minerCount": 4,
+    "workerCount": 13,
+    "totalPaid": 42.51,
+    "networkSols": 13408845,
+    "networkBlocks": 3823798,
+    "networkDiff": 1676105678
+   }
+  }
+ }
+}

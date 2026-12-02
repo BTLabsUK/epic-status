@@ -25,6 +25,7 @@ import hashlib
 import json
 import logging
 import secrets
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -65,6 +66,7 @@ from .render import (
     render_board,
     render_feed,
     render_history,
+    render_mining,
     render_quickcheck_result,
     render_submit,
 )
@@ -372,8 +374,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """
         selected = _chain_or_404(chain)
         snap = service.snapshot_for(selected)
+        try:
+            mining = json.loads(_mining_body("now:" + selected.value, lambda: service.poller.mining.snapshot(selected, icon_url=_mining_icon)))
+        except Exception:  # noqa: BLE001 - the board never fails for want of an order
+            mining = None
         html = render_board(
             icons=service.icons.active(),
+            mining=mining,
             snapshot=snap,
             settings=settings,
             chain=selected,
@@ -482,6 +489,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HTMLResponse(
             html, headers={"cache-control": "no-store", **security_headers()}
         )
+
+    @app.api_route("/mining", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
+    async def mining_page() -> HTMLResponse:
+        """Who finds Epic's blocks and what each pool reports: the mining collector's
+        figures as a page (mining.py, render.mining_view). Mainnet only."""
+        chain = Chain.MAINNET
+        snap = json.loads(_mining_body("now:" + chain.value, lambda: service.poller.mining.snapshot(chain, icon_url=_mining_icon)))
+        hist = json.loads(_mining_body(f"hist:{chain.value}:24h", lambda: service.poller.mining.history(chain, "24h")))
+        html = render_mining(snapshot=service.snapshot_for(chain), settings=settings, mining=snap, history=hist, chains=service.chains())
+        return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
     @app.api_route("/feed.atom", methods=["GET", "HEAD"], include_in_schema=False)
     async def feed(
@@ -679,6 +696,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "nodes": [s.target.endpoint for s in rows],
             }
         )
+
+    def _mining_icon(target: Any) -> str | None:
+        ref = service.icons.active().get((target.kind.value, target.slug))
+        icon = server_icons.public_icon(ref, service.icon_base_url(), service.icon_settings.sizes)
+        return icon["url"] if icon else None
+
+    #: Answers are rebuilt at most once a minute; the collector writes no faster.
+    mining_cache: dict[str, tuple[float, bytes]] = {}
+
+    def _mining_body(key: str, build: Any) -> bytes:
+        hit = mining_cache.get(key)
+        now = time.monotonic()
+        if hit is None or now - hit[0] > 60:
+            hit = (now, json.dumps(build(), separators=(",", ":")).encode())
+            mining_cache[key] = hit
+        return hit[1]
+
+    @app.head("/api/v1/mining.json", include_in_schema=False)
+    @app.get("/api/v1/mining.json", tags=["mining"], summary="Mining pools: figures, state and blocks found")
+    async def miningjson_response(chain: str = "mainnet") -> Response:
+        """Every pool's newest figures as the pool reports them, its state, and the blocks
+        of the last 24 hours it found, checked against the chain. Shares are counts of
+        those blocks; `network.unattributed_24h` is what no listed pool claims. Hashrate is
+        per algorithm, never a total."""
+        selected = _chain_or_404(chain)
+        body = _mining_body("now:" + selected.value, lambda: service.poller.mining.snapshot(selected, icon_url=_mining_icon))
+        return Response(body, media_type="application/json", headers={"cache-control": "public, max-age=60", **cors()})
+
+    @app.head("/api/v1/mining/history.json", include_in_schema=False)
+    @app.get("/api/v1/mining/history.json", tags=["mining"], summary="Mining pools over time")
+    async def mininghistory_response(range: str = "24h", chain: str = "mainnet") -> Response:  # noqa: A002 - the public name
+        """Hashrate and miners per pool per algorithm, and blocks found, in buckets of
+        10 minutes (24h), 1 hour (7d) or 4 hours (30d). `null` where nothing is known."""
+        selected = _chain_or_404(chain)
+        if range not in ("24h", "7d", "30d"):
+            return json_response({"error": "range is 24h, 7d or 30d"}, status_code=400)
+        body = _mining_body(f"hist:{selected.value}:{range}", lambda: service.poller.mining.history(selected, range))
+        return Response(body, media_type="application/json", headers={"cache-control": "public, max-age=60", **cors()})
 
     @app.head("/api/v1/epicbox.json", include_in_schema=False)
     @app.get(

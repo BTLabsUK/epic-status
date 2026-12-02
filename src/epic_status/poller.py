@@ -71,7 +71,8 @@ from .probes.node import (
     probe_tip,
     probe_version,
 )
-from .probes.pool import probe_pool
+from .mining import Mining
+from .probes.pool import fetch_pool_blocks, fetch_pool_history, probe_pool
 from .chain import ChainTracker, HeaderFetch, canonical_tip
 from .events import EventTracker
 from .upstream import ReleaseWatcher
@@ -175,6 +176,12 @@ class Poller:
         self._next_pool: dict[int, float] = {}
         self._last_pool: dict[int, tuple[float, PoolProbe]] = {}
         self._pool_persisted: dict[int, float] = {}
+        # Mining (see mining.py): every fresh pool probe is kept as history, and each
+        # pool's list of found blocks is read on a slower cadence and checked against
+        # the chain's headers.
+        self.mining = Mining(self.db)
+        self._next_claims = 0.0
+        self._next_pool_history = 0.0
         # Per chain: the recent canonical headers, which is where tip age, the chain
         # panel and reorg detection all come from. See `chain`.
         self._chains: dict[Chain, ChainTracker] = {}
@@ -249,7 +256,9 @@ class Poller:
         targets = self.db.targets()
         nodes = [t for t in targets if t.kind is Kind.NODE]
         relays = [t for t in targets if t.kind is Kind.EPICBOX]
-        pools = [t for t in targets if t.kind is Kind.POOL]
+        # A pool with adapter "none" has no reader yet: the mining API lists it as
+        # unsupported, and there is nothing to probe.
+        pools = [t for t in targets if t.kind is Kind.POOL and t.adapter != "none"]
 
         node_probes = dict(await asyncio.gather(*(self._probe_node(t) for t in nodes)))
 
@@ -263,6 +272,9 @@ class Poller:
         pool_probes = dict(
             await asyncio.gather(*(self._probe_pool_if_due(t, now) for t in pools))
         )
+        if pools and now >= self._next_claims:
+            self._next_claims = now + self.settings.cadence.pool_blocks_s
+            self._spawn(self._read_claims(pools))
 
         # Enrichment is per target and chain-blind, so it is spawned once for the
         # whole fleet — except tip age, which is "how old is *this chain's* newest
@@ -478,6 +490,42 @@ class Poller:
     async def _refresh_one_pool(self, target: Target) -> None:
         await self._one_pool(target)
 
+    async def _read_claims(self, pools: list[Target]) -> None:
+        """Each pool's list of the blocks it found, then the chain check that credits
+        them (mining.Mining.sync_chain). A pool whose list cannot be read keeps the
+        claims it had; one failing pool never holds up another."""
+        assert self._client is not None
+
+        now = asyncio.get_running_loop().time()
+        with_history = now >= self._next_pool_history
+        if with_history:
+            self._next_pool_history = now + 1800.0
+
+        async def one(target: Target) -> None:
+            assert target.id is not None
+            async with self._sem:
+                resolved = await self._resolve(target.endpoint)
+                if isinstance(resolved, TargetRejected):
+                    return
+                timeout = self.settings.pool_timeout_s * 2
+                client = self._client
+                assert client is not None
+                blocks = await fetch_pool_blocks(client, resolved, target.adapter, timeout=timeout)
+                points = await fetch_pool_history(client, resolved, target.adapter, timeout=timeout) if with_history else []
+            if blocks:
+                self.mining.record_claims(target.id, blocks)
+            if points:
+                self.mining.record_history(target.id, points)
+
+        for target, result in zip(pools, await asyncio.gather(*(one(t) for t in pools), return_exceptions=True)):
+            if isinstance(result, BaseException):
+                log.warning("mining: blocks of %s not read: %r", target.slug, result)
+        for chain in {t.chain for t in pools}:
+            try:
+                self.mining.sync_chain(chain)
+            except Exception:  # noqa: BLE001 - one bad sync waits for the next round
+                log.exception("mining: chain sync failed")
+
     async def _one_pool(self, target: Target) -> PoolProbe:
         assert target.id is not None
         assert self._client is not None
@@ -494,6 +542,11 @@ class Poller:
                     target.adapter,
                     timeout=self.settings.pool_timeout_s,
                 )
+        # A pool whose stats carry no last block: the newest one the chain credits to it.
+        if probe.ok and probe.last_block_height is None:
+            found = self.mining.last_found(target.id)
+            if found is not None:
+                probe = probe.model_copy(update={"last_block_height": found[0], "last_block_at": probe.last_block_at or found[1]})
         self._last_pool[target.id] = (asyncio.get_running_loop().time(), probe)
         return probe
 
@@ -1193,6 +1246,7 @@ class Poller:
                 continue
             self._pool_persisted[target_id] = stamped[0]
             probe = probes[status.target.slug]
+            self.mining.record_probe(target_id, probe)
             self.db.record_check(
                 target_id=target_id,
                 ok=probe.ok,

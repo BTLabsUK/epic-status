@@ -1,0 +1,207 @@
+{
+ "accepted": 23882,
+ "algorithm": "progpow",
+ "algos": {
+  "cuckoo": {
+   "block_difficulty": 1157568064,
+   "hashrate": 0.0,
+   "miners": 0,
+   "share_of_blocks": 0.04,
+   "unit": "G/s",
+   "hashrate_averaged": 0.0
+  },
+  "progpow": {
+   "block_difficulty": 2168242931903,
+   "hashrate": 197642406.05405405,
+   "miners": 4,
+   "share_of_blocks": 0.478,
+   "unit": "H/s",
+   "hashrate_averaged": 97503586.98666666
+  },
+  "randomx": {
+   "block_difficulty": 1676105678,
+   "hashrate": 47157.8947368421,
+   "miners": 3,
+   "share_of_blocks": 0.482,
+   "unit": "H/s",
+   "hashrate_averaged": 23893.333333333332
+  }
+ },
+ "blocks_accepted": 22,
+ "blocks_submitted": 4,
+ "difficulty": 1676105678,
+ "fee_percent": 0.0,
+ "hashrate": 197642406.05405405,
+ "height": 3823798,
+ "job_age_s": 10,
+ "miners": [
+  {
+   "addr": "esTestAddressScrubbedForTheRepository",
+   "hashrate": 6971613.405405406,
+   "solo": true,
+   "solo_hashrate": 6971613.405405406,
+   "workers": [
+    {
+     "algo": "progpow",
+     "hashrate": 6971613.405405406,
+     "name": "1050ti",
+     "unit": "H/s",
+     "hashrate_averaged": 3439329.28
+    }
+   ],
+   "hashrate_averaged": 3439329.28
+  },
+  {
+   "addr": "esTestAddressScrubbedForTheRepository",
+   "hashrate": 113362639.56756757,
+   "solo": false,
+   "solo_hashrate": 0.0,
+   "workers": [
+    {
+     "algo": "randomx",
+     "hashrate": 3072.0,
+     "name": "clore3080tidecpu",
+     "unit": "H/s",
+     "hashrate_averaged": 1556.48
+    },
+    {
+     "algo": "progpow",
+     "hashrate": 40809444.324324325,
+     "name": "clore3080tide",
+     "unit": "H/s",
+     "hashrate_averaged": 20132659.2
+    },
+    {
+     "algo": "progpow",
+     "hashrate": 72550123.24324325,
+     "name": "7x_nvidiaP106-100",
+     "unit": "H/s",
+     "hashrate_averaged": 35791394.13333333
+    }
+   ],
+   "hashrate_averaged": 55925609.81333333
+  },
+  {
+   "addr": "esTestAddressScrubbedForTheRepository",
+   "hashrate": 45352665.76386913,
+   "solo": false,
+   "solo_hashrate": 0.0,
+   "workers": [
+    {
+     "algo": "randomx",
+     "hashrate": 8838.736842105262,
+     "name": "rig2",
+     "unit": "H/s",
+     "hashrate_averaged": 4478.293333333333
+    },
+    {
+     "algo": "progpow",
+     "hashrate": 45343827.027027026,
+     "name": "USS-SteveCity",
+     "unit": "H/s",
+     "hashrate_averaged": 22369621.333333332
+    }
+   ],
+   "hashrate_averaged": 22374099.626666665
+  },
+  {
+   "addr": "esTestAddressScrubbedForTheRepository",
+   "hashrate": 31967398.054054055,
+   "solo": false,
+   "solo_hashrate": 0.0,
+   "workers": [
+    {
+     "algo": "progpow",
+     "hashrate": 31967398.054054055,
+     "name": "default",
+     "unit": "H/s",
+     "hashrate_averaged": 15770583.04
+    }
+   ],
+   "hashrate_averaged": 15770583.04
+  },
+  {
+   "addr": "esTestAddressScrubbedForTheRepository",
+   "hashrate": 35247.15789473684,
+   "solo": false,
+   "solo_hashrate": 0.0,
+   "workers": [
+    {
+     "algo": "randomx",
+     "hashrate": 18000.842105263157,
+     "name": "148",
+     "unit": "H/s",
+     "hashrate_averaged": 9120.426666666666
+    },
+    {
+     "algo": "randomx",
+     "hashrate": 17246.315789473683,
+     "name": "175",
+     "unit": "H/s",
+     "hashrate_averaged": 8738.133333333333
+    }
+   ],
+   "hashrate_averaged": 17858.559999999998
+  }
+ ],
+ "name": "epic-pool",
+ "network_work_per_block": 1036420121449.6339,
+ "node_online": true,
+ "node_syncing": false,
+ "peer_online": true,
+ "peers": 32,
+ "rejected": 31,
+ "round_effort": 0.1813357600211062,
+ "seed_hash": "fbe215557ce4a92894b2b506a23cec691e3c9a3b1ecdd476856824bc42b3138d",
+ "sessions": 11,
+ "solo_fee_percent": 0.0,
+ "stale": false,
+ "started": 1796168599,
+ "unit": "H/s",
+ "updated": 1796212561,
+ "on_turn": true,
+ "hashrate_averaged": 97503586.98666666,
+ "network_hashrate_averaged": 16507127055.823994,
+ "solo_hashrate": 6971613.405405406,
+ "algorithms": [
+  {
+   "id": "cuckoo",
+   "name": "Cuckatoo",
+   "unit": "G/s",
+   "hashrate": 0.0,
+   "network_hashrate": null,
+   "share_of_blocks": 0.04,
+   "miners": 0,
+   "hashrate_averaged": 0.0,
+   "network_hashrate_averaged": null,
+   "turn_share": 0.04749835727025251
+  },
+  {
+   "id": "progpow",
+   "name": "ProgPoW (GPU)",
+   "unit": "H/s",
+   "hashrate": 197642406.05405405,
+   "network_hashrate": 37960156400.58133,
+   "share_of_blocks": 0.478,
+   "miners": 4,
+   "hashrate_averaged": 97503586.98666666,
+   "network_hashrate_averaged": 16507127055.823994,
+   "turn_share": 0.4348540317281517
+  },
+  {
+   "id": "randomx",
+   "name": "RandomX (CPU)",
+   "unit": "H/s",
+   "hashrate": 47157.8947368421,
+   "network_hashrate": 27935575.758001633,
+   "share_of_blocks": 0.482,
+   "miners": 3,
+   "hashrate_averaged": 23893.333333333332,
+   "network_hashrate_averaged": 14460784.053083638,
+   "turn_share": 0.5176476110015958
+  }
+ ],
+ "network_hashrate_estimate": 37960156400.58133,
+ "avg_effort": 1.0836551214221908,
+ "price": null
+}

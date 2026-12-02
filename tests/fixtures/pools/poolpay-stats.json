@@ -1,0 +1,334 @@
+{
+ "config": {
+  "poolHost": "epic.pool-pay.com",
+  "ports": [
+   {
+    "port": 3333,
+    "desc": "Epic stratum (plain TCP, fixed difficulty set in node config)"
+   },
+   {
+    "port": 3334,
+    "desc": "Epic stratum over TLS (encrypted)",
+    "tls": true
+   }
+  ],
+  "hashrateWindow": 600,
+  "fee": 1,
+  "soloFee": 1,
+  "networkFee": 0,
+  "coin": "EPIC",
+  "coinUnits": 100000000,
+  "coinDecimalPlaces": 8,
+  "coinDifficultyTarget": 60,
+  "symbol": "EPIC",
+  "depth": 1440,
+  "finderReward": 0,
+  "donation": {
+   "esTestAddressScrubbedForTheRepository": 1
+  },
+  "version": "v2.0.0",
+  "paymentsInterval": 600,
+  "minPaymentThreshold": 10000000,
+  "maxPaymentThreshold": null,
+  "transferFee": 50,
+  "denominationUnit": 100,
+  "slushMiningEnabled": true,
+  "weight": 86400,
+  "priceSource": "tradeogre",
+  "priceCurrency": "USD",
+  "paymentIdSeparator": ".",
+  "fixedDiffEnabled": false,
+  "fixedDiffSeparator": ".",
+  "sendEmails": false,
+  "blocksChartEnabled": true,
+  "blocksChartDays": 30,
+  "telegramBotName": null,
+  "workerSeparator": "+",
+  "epicboxDefaultDomain": "epicbox.epiccash.com",
+  "algorithms": [
+   "randomx",
+   "progpow",
+   "cuckoo"
+  ],
+  "blockMaturity": 1440,
+  "blockScale": 1000000000
+ },
+ "health": {
+  "Epic Cash": {
+   "daemon": null,
+   "wallet": null,
+   "price": null
+  }
+ },
+ "pool": {
+  "stats": {
+   "lastBlockFound": "1796064821634",
+   "lastBlockFoundprop": "1796064821634",
+   "lastBlockFoundsolo": "1794494431355"
+  },
+  "blocks": [
+   "prop:esTestAddressScrubbedForTheRepository:a1d337f7e3fc09488656b9c79741503e649aea6d238cbfe5b8e04e514872ea6b:1796064821:1000000000:550095291:0:98890000",
+   "3821310",
+   "prop:esTestAddressScrubbedForTheRepository:19463e629aff8a78c6b01d69cfeef4877ee9711f98ca100ce61b9a85e58d92ce:1796055759:1000000000:722375091:1",
+   "3821170",
+   "prop:esTestAddressScrubbedForTheRepository:25a32b902e0c839a6c5b984b044c65213b60fa4e10236ee46cbe31f8e2ab3835:1796015741:1000000000:2409449978:0:98890000",
+   "3820483",
+   "prop:esTestAddressScrubbedForTheRepository:e721d05f5b7aee8f06d6b81612dd8cf743d310b2b968f38136b03fdbfacbae83:1796006945:1000000000:873603045:0:99690000",
+   "3820339",
+   "prop:esTestAddressScrubbedForTheRepository:cb2e2c295abd39381dc38d7fd2dccc25b932a8b63aa5bebad85070e585224253:1796003116:1000000000:54383634:1",
+   "3820278"
+  ],
+  "totalBlocks": 44,
+  "totalBlocksSolo": 1,
+  "totalDiff": 44000000000,
+  "totalDiffSolo": 1000000000,
+  "totalShares": 92024060110,
+  "totalSharesSolo": 205412062,
+  "payments": [
+   "080b770a5752c062e5e7ddd4ec79cde236f69a2709fd832c6e0117ec6f7a4bc039:10123039:800000:0:1:3821793",
+   "1796091774",
+   "0977e5aa7f77e7cf87db133ef69bb0283cb725da95dbb8f41212cd07248c7ee053:36780611:800000:0:1:3812961",
+   "1795565410"
+  ],
+  "totalPayments": 26,
+  "totalMinersPaid": 11,
+  "miners": 2,
+  "minersSolo": 0,
+  "workers": 1,
+  "workersSolo": 0,
+  "hashrate": 225911,
+  "hashrateSolo": 0,
+  "roundScore": 3630749436.853945,
+  "roundHashes": 1715849381,
+  "hashrateByAlgo": {
+   "randomx": 3578,
+   "progpow": 222333
+  },
+  "hashrateByAlgoSolo": {},
+  "lastBlockFound": "1796064821634",
+  "lastBlockFoundSolo": "1794494431355"
+ },
+ "network": {
+  "difficulty": 2158810436233,
+  "height": 3823800,
+  "algorithm": "progpow",
+  "difficulties": {
+   "cuckoo": 1157568064,
+   "randomx": 1669478788,
+   "progpow": 2158810436233
+  }
+ },
+ "charts": {
+  "hashrate": [
+   [
+    1796125868,
+    1798558,
+    31
+   ],
+   [
+    1796127728,
+    899791,
+    31
+   ],
+   [
+    1796129588,
+    1672523,
+    31
+   ],
+   [
+    1796131448,
+    683833,
+    31
+   ],
+   [
+    1796133308,
+    338941,
+    31
+   ]
+  ],
+  "miners": [
+   [
+    1796125629,
+    2,
+    31
+   ],
+   [
+    1796127489,
+    3,
+    31
+   ],
+   [
+    1796129349,
+    3,
+    31
+   ],
+   [
+    1796131209,
+    3,
+    31
+   ],
+   [
+    1796133069,
+    4,
+    31
+   ]
+  ],
+  "workers": [
+   [
+    1796126889,
+    3,
+    31
+   ],
+   [
+    1796128749,
+    2,
+    31
+   ],
+   [
+    1796130609,
+    2,
+    31
+   ],
+   [
+    1796132469,
+    3,
+    31
+   ],
+   [
+    1796134329,
+    2,
+    31
+   ]
+  ],
+  "difficulty": [
+   [
+    1795608886,
+    1599797542,
+    7
+   ],
+   [
+    1795621486,
+    517023148760,
+    7
+   ],
+   [
+    1795634086,
+    429117136755,
+    7
+   ],
+   [
+    1795646686,
+    490606724167,
+    7
+   ],
+   [
+    1795659286,
+    278179028484,
+    7
+   ]
+  ],
+  "hashrateSolo": [
+   [
+    1796125868,
+    0,
+    31
+   ],
+   [
+    1796127728,
+    0,
+    31
+   ],
+   [
+    1796129588,
+    0,
+    31
+   ],
+   [
+    1796131448,
+    0,
+    31
+   ],
+   [
+    1796133308,
+    0,
+    31
+   ]
+  ],
+  "minersSolo": [
+   [
+    1796125629,
+    0,
+    31
+   ],
+   [
+    1796127489,
+    0,
+    31
+   ],
+   [
+    1796129349,
+    0,
+    31
+   ],
+   [
+    1796131209,
+    0,
+    31
+   ],
+   [
+    1796133069,
+    0,
+    31
+   ]
+  ],
+  "workersSolo": [
+   [
+    1796126889,
+    0,
+    31
+   ],
+   [
+    1796128749,
+    0,
+    31
+   ],
+   [
+    1796130609,
+    0,
+    31
+   ],
+   [
+    1796132469,
+    0,
+    31
+   ],
+   [
+    1796134329,
+    0,
+    31
+   ]
+  ],
+  "blocks": {
+   "2026-11-28": 1,
+   "2026-11-29": 3,
+   "2026-11-30": 6,
+   "2026-12-01": 0,
+   "2026-12-02": 0
+  },
+  "blocksSolo": {
+   "2026-11-28": 0,
+   "2026-11-29": 0,
+   "2026-11-30": 0,
+   "2026-12-01": 0,
+   "2026-12-02": 0
+  }
+ },
+ "lastblock": {
+  "difficulty": 0,
+  "height": 3823799,
+  "timestamp": 1796212649,
+  "reward": 98890000,
+  "hash": "393e23ffb0a9d011c08dc7e55478617f8c29b8288f121e99832411d7b85a308d"
+ },
+ "miner": {}
+}

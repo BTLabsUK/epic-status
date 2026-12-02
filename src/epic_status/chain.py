@@ -99,13 +99,18 @@ class ChainTracker:
         chain: Chain,
         *,
         window: int = 1440,
+        keep: int = 1700,
         walk_limit: int = 30,
         backfill_per_run: int = 10,
     ) -> None:
         self.db = db
         self.chain = chain
         self.window = window
-        """Heights kept. 1,440 is a day at the 60-second target."""
+        """Heights the panel reads. 1,440 is a day at the 60-second target."""
+        self.keep = max(keep, window)
+        """Heights stored, a few hours more than the panel reads: the mining collector
+        (mining.py) counts a full 24 hours of blocks, and a day of blocks faster than the
+        target is more than 1,440."""
         self.walk_limit = walk_limit
         self.backfill_per_run = backfill_per_run
         """Headers fetched per sync to fill the window. At one sync per sweep this is
@@ -172,7 +177,7 @@ class ChainTracker:
                 break
             height, expected = height - 1, header.previous
 
-        self.db.put_headers(self.chain, fetched, keep=self.window)
+        self.db.put_headers(self.chain, fetched, keep=self.keep)
         if not replaced:
             return None
         fork_height, old_hash = min(replaced)
@@ -194,7 +199,7 @@ class ChainTracker:
         end the panel reads. A fetched header that does not link to the stored block
         above it is from a different branch and is skipped rather than stored.
         """
-        low = max(0, tip_height - self.window)
+        low = max(0, tip_height - self.keep)
         have = self.db.headers_between(self.chain, low, tip_height)
         missing = [h for h in range(tip_height, low - 1, -1) if h not in have]
         got: list[BlockHeader] = []
@@ -207,7 +212,7 @@ class ChainTracker:
                 continue
             got.append(header)
             have[height] = header
-        self.db.put_headers(self.chain, got, keep=self.window)
+        self.db.put_headers(self.chain, got, keep=self.keep)
 
     # --------------------------------------------------------------- activity
 

@@ -1,0 +1,57 @@
+[
+ {
+  "height": 3823742,
+  "id": "e8a85c61148aca03f70804d8f8b5ceea44403928682d7e5a6a7f35775a34b1b0",
+  "ts": 1796209389,
+  "finder_addr": "esTestAddressScrubbedForTheRepository",
+  "finder_worker": "default",
+  "status": "accepted",
+  "mode": "pplns",
+  "effort": 0.7336747545800871,
+  "fee_percent": 0.0
+ },
+ {
+  "height": 3823507,
+  "id": "a119654820403e25c38e657aa2336857e635f4909319cfc6c5deb7dfc1dfe69a",
+  "ts": 1796195272,
+  "finder_addr": "esTestAddressScrubbedForTheRepository",
+  "finder_worker": "stackwallet",
+  "status": "accepted",
+  "mode": "pplns",
+  "effort": 0.8340368226897199,
+  "fee_percent": 0.0
+ },
+ {
+  "height": 3823317,
+  "id": "c3d34b49507bde97d78bcf1b1644c1b4291695b670b983e9ffe323ad083351a8",
+  "ts": 1796182184,
+  "finder_addr": "esTestAddressScrubbedForTheRepository",
+  "finder_worker": "default",
+  "status": "accepted",
+  "mode": "pplns",
+  "effort": 0.6328929805459031,
+  "fee_percent": 0.0
+ },
+ {
+  "height": 3823177,
+  "id": "b0558f3cbf5d91ca3604ef3a455cfd3dbce38e8509aab87907ac414abad226e7",
+  "ts": 1796174130,
+  "finder_addr": "esTestAddressScrubbedForTheRepository",
+  "finder_worker": "stackwallet",
+  "status": "accepted",
+  "mode": "pplns",
+  "effort": 1.502587978108577,
+  "fee_percent": 0.0
+ },
+ {
+  "height": 3822811,
+  "id": "b7aa0ef534bc8e67912d092d5e8a496c3149822e42d29d15cd1f07c6279d8923",
+  "ts": 1796153194,
+  "finder_addr": "esTestAddressScrubbedForTheRepository",
+  "finder_worker": "stackwallet",
+  "status": "accepted",
+  "mode": "pplns",
+  "effort": 1.2478592167523,
+  "fee_percent": 0.0
+ }
+]

@@ -1,0 +1,39 @@
+{
+ "stats": [
+  {
+   "connectedMiners": 17,
+   "created": "2026-12-01T11:56:00Z",
+   "networkDifficulty": 2515780292149.0,
+   "networkHashrate": 41929671535.816666,
+   "poolHashrate": 750018666.6666666
+  },
+  {
+   "connectedMiners": 16,
+   "created": "2026-12-01T12:07:00Z",
+   "networkDifficulty": 2532273406788.0,
+   "networkHashrate": 42204556779.8,
+   "poolHashrate": 706678666.6666666
+  },
+  {
+   "connectedMiners": 16,
+   "created": "2026-12-01T12:17:00Z",
+   "networkDifficulty": 2509986293584.0,
+   "networkHashrate": 41833104893.066666,
+   "poolHashrate": 890986357.9417136
+  },
+  {
+   "connectedMiners": 16,
+   "created": "2026-12-01T12:27:00Z",
+   "networkDifficulty": 2547112089296.0,
+   "networkHashrate": 42451868154.933334,
+   "poolHashrate": 716682666.6666666
+  },
+  {
+   "connectedMiners": 17,
+   "created": "2026-12-01T12:37:00Z",
+   "networkDifficulty": 2577403980617.0,
+   "networkHashrate": 42956733010.28333,
+   "poolHashrate": 781104423.3549646
+  }
+ ]
+}

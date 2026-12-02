@@ -273,6 +273,29 @@ class PoolHashrate(BaseModel):
         return self.randomx is None and self.progpow is None and self.cuckoo is None
 
 
+class PoolCounts(BaseModel):
+    """Miners (or workers) per algorithm, where a pool publishes them. An account mining
+    two algorithms is counted under both, so there is no total here either."""
+
+    randomx: int | None = None
+    progpow: int | None = None
+    cuckoo: int | None = None
+
+
+class PoolBlock(BaseModel):
+    """A block a pool says it found, as its API lists it. A claim, not a fact: the
+    mining collector counts it only once the chain's own header at that height has the
+    same algorithm (and the same hash, where the pool gives one)."""
+
+    height: int
+    # "randomx" | "progpow" | "cuckoo"; None when the pool does not say, and then only
+    # the hash can match the claim to the chain
+    algo: str | None = None
+    hash: str | None = None
+    orphaned: bool = False
+    found_at: datetime | None = None
+
+
 class PoolProbe(BaseModel):
     """Result of one GET against one pool's stats API, in the one shape every pool is
     read into. `probes.pool` fills it; nothing downstream knows which API it came from.
@@ -293,6 +316,8 @@ class PoolProbe(BaseModel):
     latency_ms: int | None = None
     miners: int | None = None
     workers: int | None = None
+    # Per algorithm, where the API breaks them down; `miners` stays the pool's own figure.
+    miners_by_algo: PoolCounts | None = None
     hashrate: PoolHashrate | None = None
     fee_percent: float | None = None
     payout: list[str] = Field(default_factory=list)

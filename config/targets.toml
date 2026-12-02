@@ -272,3 +272,59 @@ notes = "Stratum in France. Fee 1.5%"
 # epicmine.io was listed here and has been removed. Its API still answers, with no
 # miners connected and no block found since 2026-11-13. History is kept; removing
 # a seed disables the row rather than deleting it.
+
+# 2026-12-02: the pools miningpoolstats.stream lists for Epic Cash beyond the three above.
+# Each was read with a plain request and no key; none showed a challenge. Their readers
+# and recorded answers: probes/pool.py, tests/test_pool_probe_more.py. Not added:
+# xdagreef.org (listed with no API; its Epic host serves another site's certificate and
+# redirects elsewhere) and epicmine.io (see above).
+
+[[pool]]
+slug = "veinpool.fr"
+display_host = "veinpool.fr"
+endpoint = "https://veinpool.fr"
+adapter = "veinpool"
+operator = "VeinPool"
+# Miningcore, extended with per-algorithm figures (pool id epic1, which includes the
+# SOLO side). Cached 6 s. Blocks carry no algorithm: the collector matches them by hash.
+notes = "Fee 1%"
+
+[[pool]]
+slug = "koboldpool.com"
+display_host = "koboldpool.com"
+endpoint = "https://koboldpool.com"
+adapter = "kobold"
+operator = "Kobold Pool"
+# Its own engine, behind Cloudflare without a challenge. Fee 0%. Publishes no history.
+notes = "Fee 0%"
+
+[[pool]]
+slug = "pool.rplant.xyz"
+display_host = "pool.rplant.xyz"
+endpoint = "https://pool.rplant.xyz"
+adapter = "rplant"
+operator = "rplant"
+# A multi-coin pool: /api/stats covers every coin (~100), Epic is the three epic-*
+# pools. Blocks come from the first event of each pool's live stream, not from
+# /api/blocks, which is ~7 MB for all coins.
+notes = "Fee 1%, solo 2%"
+
+[[pool]]
+slug = "epic.pool-pay.com"
+display_host = "epic.pool-pay.com"
+endpoint = "https://epic.pool-pay.com"
+adapter = "poolpay"
+operator = "Pool-Pay"
+# epic-nodejs-pool (a cryptonote-nodejs-pool fork). Its hashrate by algorithm is used;
+# `pool.hashrate` adds the algorithms together.
+notes = "Fee 1%"
+
+[[pool]]
+slug = "pool.rabidmining.com"
+display_host = "pool.rabidmining.com"
+endpoint = "https://pool.rabidmining.com"
+adapter = "rabid"
+operator = "RabidMining"
+# Its own pool software; the summary carries the blocks too. Payouts were disabled on
+# 2026-12-02 (`payouts_enabled: false`).
+notes = "Fee 1%"

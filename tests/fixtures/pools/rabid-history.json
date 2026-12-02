@@ -1,0 +1,30 @@
+{
+ "step_s": 900,
+ "points": [
+  {
+   "ts": 1796135400,
+   "pool_hashrate": 2382.6144444444444,
+   "miners": 1,
+   "network_hashrate": null,
+   "network_difficulty": null,
+   "hashrate_randomx": 2382.6144444444444
+  },
+  {
+   "ts": 1796136300,
+   "pool_hashrate": 1743.2766666666666,
+   "miners": 1,
+   "network_hashrate": null,
+   "network_difficulty": null,
+   "hashrate_randomx": 1743.2766666666666
+  },
+  {
+   "ts": 1796137200,
+   "pool_hashrate": 2611444.4444444445,
+   "miners": 1,
+   "network_hashrate": null,
+   "network_difficulty": null,
+   "hashrate_progpow": 2611111.111111111,
+   "hashrate_randomx": 333.3333333333333
+  }
+ ]
+}

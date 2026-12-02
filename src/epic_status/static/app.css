@@ -5565,3 +5565,278 @@ input[data-state='failed'] {
     background: var(--stripe);
   }
 }
+
+/* The board's pools: the first three, then the rest as a part folded at every width
+   (`data-part-fold="always"`, app.js), with a count and a link to the mining page. */
+.rows-pools-more .row-band h3 {
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+.rows-pools-more .band-links a {
+  color: var(--ink-dim);
+}
+
+/* ---------------------------------------------------------------- mining page
+   /mining (templates/mining.html). Pools are told apart by tone of the ink, most important
+   strongest: they are not states, so they get no state colour, and gold stays the brand's.
+   Every chart is inline SVG with its geometry in attributes: the CSP allows no inline style. */
+.mn-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12) var(--sp-32);
+  margin: var(--sp-12) 0 0;
+}
+.mn-facts dt {
+  font-size: var(--t-small);
+  color: var(--ink-dim);
+}
+.mn-facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+}
+.mn-algos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-16);
+}
+.mn-algo {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: var(--sp-16);
+  background: var(--s1);
+  min-width: 0;
+}
+.mn-algo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-12);
+}
+.mn-algo-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.mn-hw,
+.mn-count,
+.mn-host,
+.mn-sub,
+.mn-dim {
+  color: var(--ink-dim);
+  font-weight: 400;
+  font-size: var(--t-small);
+}
+.mn-share {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-bottom: var(--sp-12);
+}
+.mn-share-bg {
+  fill: var(--s3);
+}
+.mn-seg {
+  fill: var(--ink);
+}
+.mn-seg-others {
+  fill: var(--line-strong);
+}
+.mn-legend {
+  list-style: none;
+  margin: 0 0 var(--sp-12);
+  padding: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  gap: var(--sp-6) var(--sp-12);
+  font-size: var(--t-small);
+  align-items: center;
+}
+.mn-legend li {
+  display: contents;
+}
+.mn-legend .mn-rate,
+.mn-legend .mn-blocks {
+  color: var(--ink-dim);
+  text-align: right;
+  white-space: nowrap;
+}
+.mn-legend b {
+  text-align: right;
+  font-weight: 600;
+}
+.mn-legend .is-quiet > *,
+.mn-legend .is-others .mn-name {
+  color: var(--ink-dim);
+}
+.mn-key {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+.mn-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-chart {
+  margin: 0;
+}
+.mn-chart svg {
+  display: block;
+  width: 100%;
+  height: 90px;
+}
+.mn-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 2 4;
+}
+.mn-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.mn-chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-micro);
+  color: var(--ink-dim);
+  margin-top: var(--sp-4);
+}
+.mn-scroll {
+  overflow-x: auto;
+}
+.mn-table,
+.mn-sub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+.mn-table th,
+.mn-table td,
+.mn-sub-table th,
+.mn-sub-table td {
+  padding: var(--sp-8) var(--sp-12);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.mn-table thead th,
+.mn-sub-table thead th {
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+.mn-table .num,
+.mn-sub-table .num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mn-table tbody th {
+  font-weight: 600;
+}
+.mn-table tbody th a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.mn-host,
+.mn-table .mn-sub {
+  display: block;
+}
+.mn-table tr.state-down,
+.mn-table tr.state-unsupported {
+  color: var(--ink-dim);
+}
+.mn-table tr.state-down th a,
+.mn-table tr.state-unsupported th a {
+  color: var(--ink-dim);
+}
+.mn-c-rank {
+  width: 2rem;
+  color: var(--ink-dim);
+}
+.mn-state {
+  font-size: var(--t-small);
+  color: var(--rest-ink);
+}
+.mn-state-stale {
+  color: var(--warn-ink);
+}
+.mn-state-down {
+  color: var(--danger-ink);
+}
+.mn-state-unsupported {
+  color: var(--ink-dim);
+}
+.mn-pool {
+  border-bottom: 1px solid var(--line);
+}
+.mn-pool > summary {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+  gap: var(--sp-12);
+  align-items: baseline;
+  padding: var(--sp-12) 0;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+.mn-pool .mn-rank,
+.mn-pool .mn-sum {
+  color: var(--ink-dim);
+  font-size: var(--t-small);
+}
+.mn-pool .mn-name {
+  font-weight: 600;
+}
+.mn-pool-body {
+  padding: 0 0 var(--sp-16) 2.75rem;
+}
+.mn-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--sp-8) var(--sp-24);
+  margin: 0 0 var(--sp-12);
+}
+.mn-kv dt {
+  font-size: var(--t-small);
+  color: var(--ink-dim);
+}
+.mn-kv dd {
+  margin: 0;
+}
+.mn-kv-wide {
+  grid-column: 1 / -1;
+}
+.mn-err {
+  color: var(--warn-ink);
+}
+.mn-spark {
+  width: 120px;
+  height: 24px;
+  display: block;
+}
+.mn-spark path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+@media (max-width: 899px) {
+  .mn-algos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mn-pool-body {
+    padding-left: 0;
+  }
+  .mn-pool > summary {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  }
+  .mn-pool .mn-sum {
+    display: none;
+  }
+}

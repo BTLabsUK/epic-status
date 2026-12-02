@@ -305,6 +305,70 @@ CREATE TABLE IF NOT EXISTS submissions (
     reviewed_note TEXT,
     UNIQUE (kind, host)
 );
+
+-- Mining (see mining.py). REAL STATE where noted: the pools publish a day of their past
+-- at most, so what is not recorded here as it happens is gone.
+--
+-- REAL STATE: every pool probe folded into its ten-minute bucket, per algorithm.
+CREATE TABLE IF NOT EXISTS pool_series (
+    target_id    INTEGER NOT NULL REFERENCES targets(id) ON DELETE CASCADE,
+    bucket       INTEGER NOT NULL,
+    algo         TEXT    NOT NULL,
+    hashrate_sum REAL    NOT NULL DEFAULT 0,
+    hashrate_n   INTEGER NOT NULL DEFAULT 0,
+    miners_sum   REAL    NOT NULL DEFAULT 0,
+    miners_n     INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (target_id, bucket, algo)
+);
+CREATE INDEX IF NOT EXISTS idx_pool_series_bucket ON pool_series (bucket);
+
+-- The newest probe of each pool and the newest good one, so the figures and the pool's
+-- state outlive a restart. Derived: the next probe rewrites it.
+CREATE TABLE IF NOT EXISTS pool_latest (
+    target_id    INTEGER PRIMARY KEY REFERENCES targets(id) ON DELETE CASCADE,
+    checked_at   TEXT NOT NULL,
+    ok           INTEGER NOT NULL,
+    error        TEXT,
+    last_ok_at   TEXT,
+    last_ok_json TEXT
+);
+
+-- What each pool lists as the blocks it found. Claims, not facts. Trimmed by age.
+CREATE TABLE IF NOT EXISTS pool_blocks (
+    target_id INTEGER NOT NULL REFERENCES targets(id) ON DELETE CASCADE,
+    height    INTEGER NOT NULL,
+    algo      TEXT,
+    hash      TEXT,
+    orphaned  INTEGER NOT NULL,
+    found_at  TEXT,
+    seen_at   TEXT    NOT NULL,
+    PRIMARY KEY (target_id, height)
+);
+
+-- What each pool publishes of its own recent past, in the same buckets as pool_series.
+-- Used only where the collector has no reading of its own (before it started, or while
+-- it could not reach the pool). Rewritten by every read of the pool's history.
+CREATE TABLE IF NOT EXISTS pool_series_ext (
+    target_id    INTEGER NOT NULL REFERENCES targets(id) ON DELETE CASCADE,
+    bucket       INTEGER NOT NULL,
+    algo         TEXT    NOT NULL,
+    hashrate     REAL,
+    miners       REAL,
+    PRIMARY KEY (target_id, bucket, algo)
+);
+
+-- REAL STATE: the chain's blocks, copied from `headers` before that window trims them, and
+-- the pool each is credited to: the one pool whose claim the header confirms, else NULL.
+CREATE TABLE IF NOT EXISTS mined_blocks (
+    chain     TEXT    NOT NULL,
+    height    INTEGER NOT NULL,
+    hash      TEXT    NOT NULL,
+    algo      TEXT,
+    mined_at  INTEGER NOT NULL,
+    pool_id   INTEGER REFERENCES targets(id) ON DELETE SET NULL,
+    PRIMARY KEY (chain, height)
+);
+CREATE INDEX IF NOT EXISTS idx_mined_blocks_time ON mined_blocks (chain, mined_at);
 """
 
 
