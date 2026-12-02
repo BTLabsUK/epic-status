@@ -232,3 +232,33 @@ def test_stored_cuckoo_figures_are_converted_once(db: Database) -> None:
     assert round(by["ini.example"]["algos"]["cuckoo"]["hashrate"]) == 1000      # last good figures too
     assert by["rp.example"]["algos"]["cuckoo"]["hashrate"] == 188952.38
     assert round(188952.38 / CUCKOO_DIFF_PER_GRAPH) == 1000
+
+
+# ---------------------------------------------------------------- network hashrate
+
+
+def test_network_rates_are_work_over_solve_time(db: Database) -> None:
+    """Every header adds each algorithm's current target to `total_difficulty`; a block's
+    work is that step for its own algorithm, and its solve time the gap to the block
+    before it, whatever that one's algorithm."""
+    from epic_status.probes.pool import CUCKOO_DIFF_PER_GRAPH
+
+    start = datetime.now(UTC) - timedelta(hours=2)
+    tot = {"randomx": 0, "progpow": 0, "cuckatoo": 0}
+    step = {"randomx": 3_000_000_000, "progpow": 2_000_000_000_000, "cuckatoo": 1_000_000_000}
+    proofs = ("RandomX", "ProgPow", "RandomX", "ProgPow", "Cuckoo")
+    gaps = {"RandomX": 60, "ProgPow": 50, "Cuckoo": 40}
+    t, rows = start, []
+    for i in range(100):
+        proof = proofs[i % 5]
+        t += timedelta(seconds=gaps[proof])
+        for k in tot:
+            tot[k] += step[k]
+        rows.append(BlockHeader(height=1000 + i, hash=f"{i:064x}", previous="p", mined_at=t, proof=proof, total_difficulty=Difficulty(**tot)))
+    db.put_headers(Chain.MAINNET, rows, keep=5000)
+    rates = Mining(db).network_rates(Chain.MAINNET, int(start.timestamp()))
+    assert rates["randomx"] == 3_000_000_000 / 60
+    assert rates["progpow"] == 2_000_000_000_000 / 50
+    assert rates["cuckoo"] == 1_000_000_000 / 40 / CUCKOO_DIFF_PER_GRAPH
+    # Too few blocks of an algorithm in the window: no estimate rather than a wild one.
+    assert Mining(db).network_rates(Chain.MAINNET, int((t - timedelta(minutes=5)).timestamp())) == {"randomx": None, "progpow": None, "cuckoo": None}

@@ -39,6 +39,12 @@ from .probes.pool import CUCKOO_DIFF_PER_GRAPH
 ALGOS = ("randomx", "progpow", "cuckoo")
 #: How a header's `proof` names each algorithm.
 PROOF_ALGO = {"RandomX": "randomx", "ProgPow": "progpow", "Cuckoo": "cuckoo"}
+#: The key of each algorithm in a header's `total_difficulty` (Cuckoo is Cuckatoo31).
+DIFF_KEY = {"randomx": "randomx", "progpow": "progpow", "cuckoo": "cuckatoo"}
+#: Fewer blocks of an algorithm than this in the window and no estimate is given.
+MIN_BLOCKS = 10
+#: Headers read for the estimate: the window's blocks and the one before the first.
+HEADERS_READ = 1700
 BUCKET_S = 600
 #: History ranges: span and the width of one point.
 RANGES = {"24h": (86_400, 600), "7d": (7 * 86_400, 3_600), "30d": (30 * 86_400, 14_400)}
@@ -310,9 +316,46 @@ class Mining:
         pools.sort(key=weight, reverse=True)
         return {
             "generated_at": _iso_ts(now), "window_s": WINDOW_S,
-            "network": {"blocks_24h": net, "unattributed_24h": unclaimed, "hashrate_estimate": {a: None for a in ALGOS}},
+            "network": {"blocks_24h": net, "unattributed_24h": unclaimed, "hashrate_estimate": self.network_rates(chain, since)},
             "pools": pools,
         }
+
+    def network_rates(self, chain: Chain, since: int) -> dict[str, float | None]:
+        """The whole network's hashrate per algorithm since `since`, from the headers alone:
+        the work of that algorithm's blocks over the time they took. RandomX and ProgPow in
+        H/s, Cuckoo in graphs/s.
+
+        Each height belongs to one algorithm in advance, so from one block to the next only
+        that algorithm's miners work: a block's solve time is its timestamp minus the one
+        before it, whatever that one's algorithm, as the node's own retarget counts it. Its
+        work is its target difficulty, the step in `total_difficulty` from the height before
+        (every header adds every algorithm's current target). Cuckoo difficulty is turned
+        into graphs with the Cuckatoo31 graph weight over the cycle length, as the readers do.
+        """
+        heads = {h.height: h for h in self.db.recent_headers(chain, HEADERS_READ)}
+        work = {a: 0.0 for a in ALGOS}
+        secs = {a: 0.0 for a in ALGOS}
+        count = {a: 0 for a in ALGOS}
+        for height, h in heads.items():
+            prev = heads.get(height - 1)
+            algo = PROOF_ALGO.get(h.proof or "")
+            if prev is None or algo is None or h.mined_at.timestamp() < since:
+                continue
+            now_total = getattr(h.total_difficulty, DIFF_KEY[algo], None)
+            before = getattr(prev.total_difficulty, DIFF_KEY[algo], None)
+            if now_total is None or before is None or now_total <= before:
+                continue
+            work[algo] += now_total - before
+            secs[algo] += (h.mined_at - prev.mined_at).total_seconds()
+            count[algo] += 1
+        out: dict[str, float | None] = {}
+        for a in ALGOS:
+            if count[a] < MIN_BLOCKS or secs[a] <= 0:
+                out[a] = None
+                continue
+            rate = work[a] / secs[a]
+            out[a] = rate / CUCKOO_DIFF_PER_GRAPH if a == "cuckoo" else rate
+        return out
 
     def history(self, chain: Chain, rng: str) -> dict[str, Any]:
         """`/api/v1/mining/history.json`: hashrate, miners and blocks per pool per bucket."""
