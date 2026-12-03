@@ -420,6 +420,11 @@ def push(
     )
 
 
+from .rates.cli import app as rates_app  # noqa: E402
+
+app.add_typer(rates_app, name="rates")
+
+
 def main() -> None:
     app()
 

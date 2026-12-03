@@ -190,6 +190,25 @@ class Settings(BaseSettings):
     """Scoped bearer token for `notify_url`. Set it only through the systemd
     `EnvironmentFile` (/etc/epic-status-notify.env, mode 600), never in git."""
 
+    rates_dir: Path = REPO_ROOT / "data" / "rates-out"
+    """Where the rates collector writes the files served under `/api/v1/rates/`
+    (production: /var/www/epic-rates). The board's Rates page reads `health.json` and
+    `latest.json` from here."""
+
+    rates_db: Path = REPO_ROOT / "data" / "rates.db"
+    """The collector's own SQLite store (production: /var/lib/epic-rates/rates.db).
+    Separate from `db` so a collector fault never touches the board's database."""
+
+    rates_price_file: Path | None = None
+    """The legacy `/api/v1/price.json` the collector also writes (production:
+    /var/www/epic-price/price.json). Unset: not written."""
+
+    rates_config: Path = REPO_ROOT / "config" / "rates.toml"
+
+    rates_key: Path | None = None
+    """The rates signing key (PEM PKCS8 Ed25519). Unset: `$CREDENTIALS_DIRECTORY/signing.key`,
+    which systemd's `LoadCredential=` provides. Never logged."""
+
     submissions_enabled: bool = True
     max_pending_submissions: int = 200
     submit_probes_required: int = 3
