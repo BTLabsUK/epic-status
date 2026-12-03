@@ -1,0 +1,144 @@
+/* The globe on the Rates page (static/globe.js). Loaded by that page only.
+
+   The script adds `.is-globe` to the mount and a `.rg` stage inside it; until then, and
+   whenever it cannot run, the mount keeps the look the page gave it. Colours are the
+   board's tokens under local names so the canvas can read them and the theme switch
+   repaints it. Gold is the brand mark here, as everywhere: a pin, never a state. */
+
+.rg {
+  --rg-dot: var(--ink-dim);
+  --rg-disc: var(--s2);
+  --rg-rim: var(--line);
+  --rg-lead: var(--ink-dim);
+  --rg-pin: var(--mark);
+
+  position: relative;
+  width: 100%;
+  height: 20rem;
+  overflow: hidden;
+}
+
+[data-theme='light'] .rg {
+  --rg-disc: var(--bg);
+}
+
+.rg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rg.is-dragging .rg-canvas {
+  cursor: grabbing;
+}
+
+.rg-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rg-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6, 6px);
+  padding: 3px 7px 3px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--s1);
+  white-space: nowrap;
+  line-height: 1.3;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+  will-change: transform;
+}
+
+.rg-tag.is-on {
+  opacity: 1;
+}
+
+.rg-flag {
+  display: block;
+  width: 16px;
+  height: 12px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.rg-code {
+  color: var(--ink-dim);
+  font-size: var(--t-micro);
+  letter-spacing: 0.04em;
+}
+
+.rg-val {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pause and play. The mark is small; the target is 44px. */
+.rg-toggle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur) var(--ease);
+}
+
+.rg-toggle:hover,
+.rg-toggle:active {
+  color: var(--ink);
+}
+
+.rg-toggle:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: -6px;
+  border-radius: 8px;
+}
+
+.rg-toggle svg {
+  fill: currentColor;
+}
+
+.rg-toggle .rg-i-play,
+.rg-toggle.is-paused .rg-i-pause {
+  display: none;
+}
+
+.rg-toggle.is-paused .rg-i-play {
+  display: inline;
+}
+
+@media (max-width: 700px) {
+  .rg {
+    height: 15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-tag,
+  .rg-toggle {
+    transition: none;
+  }
+}

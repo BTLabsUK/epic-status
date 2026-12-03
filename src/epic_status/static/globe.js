@@ -1,0 +1,498 @@
+/* The globe on the Rates page: what 1 EPIC costs, pinned where each currency is used.
+ *
+ * A dotted sphere on a 2D canvas, turning slowly, with a few small labels at a time. The
+ * labels are DOM (flag, code, price) so they take the page's type and theme; the canvas
+ * carries only dots, pins and leaders. Nothing here is needed to read the page: the same
+ * prices are in the server-rendered list inside the mount and in the tables below it, so
+ * with no script, no canvas or no data the mount simply stays as the server sent it.
+ *
+ * Data: /static/globe.json (land mask and one place per currency, built by
+ * tools/build_globe_data.py) and the signed rates file the page's own API publishes.
+ * Prices already in the document (`data-code` + `data-rate`) are used first, so the first
+ * label does not wait for a request.
+ */
+(function () {
+  'use strict';
+
+  var mount = document.querySelector('[data-rates-globe]');
+  if (!mount || !window.requestAnimationFrame || !document.createElement('canvas').getContext) return;
+
+  var DATA_URL = mount.getAttribute('data-globe-src') || '/static/globe.json';
+  var RATES_URL = mount.getAttribute('data-rates-src') || '/api/v1/rates/latest.json';
+  var FLAGS_URL = mount.getAttribute('data-flags-src') || '/static/flags/';
+
+  var RAD = Math.PI / 180;
+  var TILT = 16 * RAD; // latitude at the centre of the disc
+  var SPEED = 2.4; // degrees of longitude per second
+  var FRAME_MS = 32; // the turn is slow; 30 frames a second is all it needs
+  var LIFE_MS = 5200; // how long one label stays
+  var GAP_MS = 1100; // pause between two labels appearing
+  var REST_MS = 70000; // a currency is not shown again before this
+  var REFRESH_MS = 60000; // the rates file changes once a minute
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var stage, canvas, ctx, layer, button;
+  var dots = null; // Float32Array: sin(lat), cos(lat), sin(lon), cos(lon) per land dot
+  var places = [];
+  var rates = {};
+  var tags = []; // labels on screen
+  var colours = {};
+  var w = 0, h = 0, R = 0, cx = 0, cy = 0, dpr = 1;
+  var lon0 = 0; // longitude at the centre of the disc, radians
+  var playing = !reduced, visible = true, dragging = false;
+  var raf = 0, last = 0, lastSpawn = 0, refreshTimer = 0;
+
+  /* ------------------------------------------------------------------ data */
+
+  function seedFromDocument() {
+    var rows = document.querySelectorAll('[data-code][data-rate]');
+    for (var i = 0; i < rows.length; i++) {
+      var v = parseFloat(rows[i].getAttribute('data-rate'));
+      if (v > 0) rates[rows[i].getAttribute('data-code').toLowerCase()] = v;
+    }
+  }
+
+  function getJson(url) {
+    return fetch(url, { credentials: 'omit' }).then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    });
+  }
+
+  // The rates file is a DSSE envelope: the document is base64 JSON in `payload`.
+  function refreshRates() {
+    return getJson(RATES_URL).then(function (envelope) {
+      var bytes = Uint8Array.from(atob(envelope.payload), function (c) { return c.charCodeAt(0); });
+      var doc = JSON.parse(new TextDecoder().decode(bytes));
+      if (doc && doc.rates) {
+        rates = doc.rates;
+        for (var i = 0; i < tags.length; i++) setValue(tags[i]);
+      }
+    }).catch(function () { /* keep what is shown; the next minute tries again */ });
+  }
+
+  function unpack(data) {
+    var bytes = atob(data.land);
+    var step = data.step, rows = Math.round(180 / step), k = 0, out = [];
+    for (var i = 0; i < rows; i++) {
+      var lat = (-90 + (i + 0.5) * step) * RAD;
+      var n = Math.max(1, Math.round(360 / step * Math.cos(lat)));
+      for (var j = 0; j < n; j++, k++) {
+        if (bytes.charCodeAt(k >> 3) & (1 << (k & 7))) {
+          var lon = (-180 + (j + 0.5) * 360 / n) * RAD;
+          out.push(Math.sin(lat), Math.cos(lat), Math.sin(lon), Math.cos(lon));
+        }
+      }
+    }
+    dots = new Float32Array(out);
+    places = data.places.map(function (p) {
+      return {
+        code: p[0], flag: p[1], digits: p[4], popular: p[5] === 1,
+        sinLat: Math.sin(p[2] * RAD), cosLat: Math.cos(p[2] * RAD), lon: p[3] * RAD,
+        shownAt: -REST_MS, skipUntil: 0, dead: false
+      };
+    });
+  }
+
+  /* ------------------------------------------------------------ projection */
+
+  // Orthographic. Returns z (towards the reader, > 0 when on the near side) and leaves
+  // the disc coordinates in px, py.
+  var px = 0, py = 0;
+  function project(sinLat, cosLat, sinDl, cosDl) {
+    var sinT = Math.sin(TILT), cosT = Math.cos(TILT);
+    px = cx + R * cosLat * sinDl;
+    py = cy - R * (cosT * sinLat - sinT * cosLat * cosDl);
+    return sinT * sinLat + cosT * cosLat * cosDl;
+  }
+
+  function projectPlace(p) {
+    var dl = p.lon - lon0;
+    return project(p.sinLat, p.cosLat, Math.sin(dl), Math.cos(dl));
+  }
+
+  /* ---------------------------------------------------------------- labels */
+
+  function formatPrice(v, digits) {
+    var d = digits;
+    if (v < 1) d = Math.min(8, Math.max(digits, Math.ceil(-Math.log(v) / Math.LN10) + 3));
+    else if (v >= 10000) d = 0;
+    return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function setValue(tag) {
+    var v = rates[tag.place.code];
+    if (v > 0) tag.value.textContent = formatPrice(v, tag.place.digits);
+  }
+
+  function makeTag(place) {
+    var el = document.createElement('div');
+    el.className = 'rg-tag';
+    el.setAttribute('translate', 'no'); // codes and figures, not words
+    var flag = document.createElement('img');
+    flag.className = 'rg-flag';
+    flag.alt = '';
+    flag.width = 16;
+    flag.height = 12;
+    flag.decoding = 'async';
+    // A currency whose flag file is missing is left out from then on.
+    flag.onerror = function () { place.dead = true; tag.until = 0; };
+    flag.src = FLAGS_URL + place.flag + '.svg';
+    var code = document.createElement('span');
+    code.className = 'rg-code';
+    code.textContent = place.code.toUpperCase();
+    var value = document.createElement('span');
+    value.className = 'rg-val';
+    el.appendChild(flag);
+    el.appendChild(code);
+    el.appendChild(value);
+    var tag = { place: place, el: el, value: value, born: 0, until: 0, left: false, up: true, tw: 0, th: 0, x: 0, y: 0 };
+    setValue(tag);
+    return tag;
+  }
+
+  // Where a label sits for a pin at (x, y): off to one side, a short leader between.
+  function tagBox(tag, x, y) {
+    var dx = 12, dy = 12;
+    tag.x = tag.left ? x - dx - tag.tw : x + dx;
+    tag.y = tag.up ? y - dy - tag.th : y + dy;
+  }
+
+  function fits(tag) {
+    if (tag.x < 2 || tag.y < 2 || tag.x + tag.tw > w - 2 || tag.y + tag.th > h - 2) return false;
+    // Keep the corner with the pause button free.
+    if (tag.x + tag.tw > w - 48 && tag.y + tag.th > h - 48) return false;
+    for (var i = 0; i < tags.length; i++) {
+      var o = tags[i];
+      if (tag.x < o.x + o.tw + 8 && o.x < tag.x + tag.tw + 8 && tag.y < o.y + o.th + 6 && o.y < tag.y + tag.th + 6) return false;
+    }
+    return true;
+  }
+
+  function place(tag) {
+    tag.el.style.transform = 'translate3d(' + Math.round(tag.x) + 'px,' + Math.round(tag.y) + 'px,0)';
+  }
+
+  function spawn(now, still) {
+    var max = w < 420 ? 3 : 4;
+    if (tags.length >= max) return false;
+    // In motion, pins appear left of centre and ride towards it; standing still, anywhere
+    // comfortably on the near side will do.
+    var pool = [];
+    for (var i = 0; i < places.length; i++) {
+      var p = places[i];
+      if (p.dead || !(rates[p.code] > 0) || now - p.shownAt < REST_MS || now < p.skipUntil) continue;
+      var z = projectPlace(p);
+      var side = (px - cx) / R;
+      if (z < 0.4 || (still ? Math.abs(side) > 0.8 : side < -0.8 || side > 0.5)) continue;
+      pool.push(p);
+      if (p.popular) pool.push(p, p, p, p, p);
+    }
+    for (var tries = 0; tries < 8 && pool.length; tries++) {
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      var tag = makeTag(pick);
+      layer.appendChild(tag.el);
+      tag.tw = tag.el.offsetWidth;
+      tag.th = tag.el.offsetHeight;
+      projectPlace(pick);
+      // Prefer pointing away from the centre of the disc, then the other three corners.
+      var left = px < cx, up = py < cy + R * 0.25;
+      var corners = [[left, up], [left, !up], [!left, up], [!left, !up]];
+      for (var c = 0; c < 4; c++) {
+        tag.left = corners[c][0];
+        tag.up = corners[c][1];
+        tagBox(tag, px, py);
+        if (fits(tag)) {
+          tag.born = now;
+          tag.until = still ? Infinity : now + LIFE_MS;
+          pick.shownAt = now;
+          place(tag);
+          tag.el.offsetWidth; // so the fade starts from the hidden state
+          tag.el.classList.add('is-on');
+          tags.push(tag);
+          return true;
+        }
+      }
+      // No room beside this pin for now; leave it alone for a while.
+      layer.removeChild(tag.el);
+      pick.skipUntil = now + 4000;
+      pool = pool.filter(function (q) { return q !== pick; });
+    }
+    return false;
+  }
+
+  function retire(tag) {
+    tag.el.classList.remove('is-on');
+    var el = tag.el;
+    window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+  }
+
+  function clearTags() {
+    for (var i = 0; i < tags.length; i++) retire(tags[i]);
+    tags = [];
+  }
+
+  /* --------------------------------------------------------------- drawing */
+
+  function readColours() {
+    var s = getComputedStyle(stage);
+    colours = {
+      dot: s.getPropertyValue('--rg-dot').trim() || '#8a8a8a',
+      rim: s.getPropertyValue('--rg-rim').trim() || '#33333d',
+      disc: s.getPropertyValue('--rg-disc').trim() || '#131318',
+      pin: s.getPropertyValue('--rg-pin').trim() || '#f6d471',
+      lead: s.getPropertyValue('--rg-lead').trim() || '#8a8a8a'
+    };
+  }
+
+  function resize() {
+    var box = stage.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    w = box.width;
+    h = box.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    R = Math.max(40, Math.min(h / 2 - 10, w * 0.4));
+    cx = w / 2;
+    cy = h / 2;
+    if (reduced || !playing) { clearTags(); fillStill(); }
+    draw(performance.now());
+  }
+
+  function draw(now) {
+    if (!dots) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+    ctx.fillStyle = colours.disc;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = colours.rim;
+    ctx.stroke();
+
+    // Land, in three passes so dots fade towards the limb without a state change per dot.
+    var sin0 = Math.sin(lon0), cos0 = Math.cos(lon0);
+    var size = R < 120 ? 1.5 : 1.8, half = size / 2;
+    ctx.fillStyle = colours.dot;
+    for (var pass = 0; pass < 3; pass++) {
+      var lo = pass === 0 ? 0.02 : pass === 1 ? 0.3 : 0.6, hi = pass === 0 ? 0.3 : pass === 1 ? 0.6 : 2;
+      ctx.globalAlpha = pass === 0 ? 0.3 : pass === 1 ? 0.6 : 0.9;
+      ctx.beginPath();
+      for (var i = 0; i < dots.length; i += 4) {
+        var sinDl = dots[i + 2] * cos0 - dots[i + 3] * sin0;
+        var cosDl = dots[i + 3] * cos0 + dots[i + 2] * sin0;
+        var z = project(dots[i], dots[i + 1], sinDl, cosDl);
+        if (z >= lo && z < hi) ctx.rect(px - half, py - half, size, size);
+      }
+      ctx.fill();
+    }
+
+    // Pins and leaders for the labels on screen.
+    for (var t = 0; t < tags.length; t++) {
+      var tag = tags[t];
+      var zz = projectPlace(tag.place);
+      var age = now - tag.born;
+      var fade = Math.max(0, Math.min(1, age / 200, (tag.until - now) / 200, (zz - 0.12) * 6));
+      tagBox(tag, px, py);
+      place(tag);
+      ctx.globalAlpha = fade * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(tag.left ? tag.x + tag.tw : tag.x, tag.up ? tag.y + tag.th : tag.y);
+      ctx.strokeStyle = colours.lead;
+      ctx.stroke();
+      ctx.globalAlpha = fade;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, 2 * Math.PI);
+      ctx.fillStyle = colours.pin;
+      ctx.fill();
+      // One ring as the pin lands.
+      if (!reduced && age < 700) {
+        var k = age / 700;
+        ctx.globalAlpha = fade * (1 - k) * 0.7;
+        ctx.beginPath();
+        ctx.arc(px, py, 3 + 8 * k, 0, 2 * Math.PI);
+        ctx.strokeStyle = colours.pin;
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ------------------------------------------------------------------ loop */
+
+  function tick(now) {
+    raf = 0;
+    if (!playing || !visible) return;
+    raf = window.requestAnimationFrame(tick);
+    var dt = now - last;
+    if (dt < FRAME_MS) return;
+    last = now;
+    if (!dragging) lon0 -= SPEED * RAD * Math.min(dt, 100) / 1000;
+
+    for (var i = tags.length - 1; i >= 0; i--) {
+      var tag = tags[i];
+      var gone = now >= tag.until || projectPlace(tag.place) < 0.12;
+      if (!gone) {
+        tagBox(tag, px, py);
+        gone = tag.x < 0 || tag.y < 0 || tag.x + tag.tw > w || tag.y + tag.th > h;
+      }
+      if (gone) { retire(tag); tags.splice(i, 1); }
+    }
+    if (!dragging && now - lastSpawn > GAP_MS) {
+      // A miss (nothing in view, or no room) waits a little before looking again.
+      lastSpawn = spawn(now, false) ? now : now - GAP_MS + 400;
+    }
+    draw(now);
+  }
+
+  function run() {
+    if (raf || !playing || !visible || !dots) return;
+    last = performance.now();
+    raf = window.requestAnimationFrame(tick);
+  }
+
+  // Standing still (reduced motion, or paused): a fixed handful of labels, live values.
+  function fillStill() {
+    var now = performance.now();
+    for (var i = 0; i < places.length; i++) { places[i].shownAt = -REST_MS; places[i].skipUntil = 0; }
+    while (spawn(now, true)) { /* until the disc is comfortably full */ }
+    for (var t = 0; t < tags.length; t++) tags[t].born = now - 1000;
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    button.setAttribute('aria-label', on ? 'Pause the globe' : 'Play the globe');
+    button.classList.toggle('is-paused', !on);
+    if (on) {
+      for (var i = 0; i < tags.length; i++) tags[i].until = performance.now() + 1500 + i * 700;
+      lastSpawn = performance.now();
+      run();
+    } else {
+      for (var j = 0; j < tags.length; j++) tags[j].until = Infinity;
+      draw(performance.now());
+    }
+  }
+
+  /* ----------------------------------------------------------------- setup */
+
+  function icon() {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('aria-hidden', 'true');
+    var pause = document.createElementNS(NS, 'path');
+    pause.setAttribute('class', 'rg-i-pause');
+    pause.setAttribute('d', 'M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z');
+    var play = document.createElementNS(NS, 'path');
+    play.setAttribute('class', 'rg-i-play');
+    play.setAttribute('d', 'M3 1.5l7 4.5-7 4.5z');
+    svg.appendChild(pause);
+    svg.appendChild(play);
+    return svg;
+  }
+
+  function build() {
+    stage = document.createElement('div');
+    stage.className = 'rg';
+    canvas = document.createElement('canvas');
+    canvas.className = 'rg-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    layer = document.createElement('div');
+    layer.className = 'rg-tags';
+    layer.setAttribute('aria-hidden', 'true');
+    button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'rg-toggle';
+    button.appendChild(icon());
+    stage.appendChild(canvas);
+    stage.appendChild(layer);
+    stage.appendChild(button);
+    mount.appendChild(stage);
+    mount.classList.add('is-globe');
+    ctx = canvas.getContext('2d');
+
+    button.addEventListener('click', function () { setPlaying(!playing); });
+    // The keyboard's way to turn it: left and right arrows while the button has focus.
+    button.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      lon0 += (e.key === 'ArrowLeft' ? -12 : 12) * RAD;
+      if (!playing || !visible) { clearTags(); fillStill(); }
+      draw(performance.now());
+    });
+
+    // Drag sideways to turn it. Vertical drags stay with the page (touch-action: pan-y).
+    var startX = 0, startLon = 0;
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      dragging = true;
+      startX = e.clientX;
+      startLon = lon0;
+      canvas.setPointerCapture(e.pointerId);
+      stage.classList.add('is-dragging');
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      lon0 = startLon - (e.clientX - startX) / R;
+      if (!playing || !visible) { clearTags(); draw(performance.now()); }
+    });
+    function release() {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-dragging');
+      lastSpawn = performance.now() - GAP_MS + 300;
+      if (!playing) { fillStill(); draw(performance.now()); }
+    }
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+    else window.addEventListener('resize', resize);
+
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (entries) {
+        visible = entries[entries.length - 1].isIntersecting && !document.hidden;
+        run();
+      }).observe(stage);
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) visible = false;
+      else { visible = true; run(); }
+      schedule();
+    });
+
+    // The theme switch changes the tokens the canvas was painted with.
+    if (window.MutationObserver) {
+      new MutationObserver(function () { readColours(); draw(performance.now()); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+  }
+
+  function schedule() {
+    window.clearInterval(refreshTimer);
+    if (!document.hidden) refreshTimer = window.setInterval(refreshRates, REFRESH_MS);
+  }
+
+  seedFromDocument();
+  getJson(DATA_URL).then(function (data) {
+    unpack(data);
+    // The page usually carries every price already. Where it does not, ask now and not
+    // in a minute; the globe starts with what it has either way.
+    if (places.some(function (p) { return !(rates[p.code] > 0); })) refreshRates();
+    build();
+    readColours();
+    // Open on the reader's own part of the world, a little left of centre.
+    lon0 = (-new Date().getTimezoneOffset() / 4 + 22) * RAD;
+    resize();
+    setPlaying(playing);
+    if (!playing) { fillStill(); draw(performance.now()); }
+    schedule();
+  }).catch(function () { /* no data, no globe: the server-rendered list stays */ });
+})();

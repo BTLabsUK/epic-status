@@ -8,6 +8,10 @@ src/epic_status/static/flags/ (see the LICENSE there) and the Montserrat font in
 src/epic_status/static/fonts/ (see the README there). The coin marks in
 src/epic_status/static/flags/crypto-*.svg are from cryptocurrency-icons (CC0 1.0).
 
+The land outline and label points behind the globe on the Rates page
+(src/epic_status/static/globe.json, built by tools/build_globe_data.py) come from Natural
+Earth, which is in the public domain.
+
 The rates API (docs/rates.md) is built from data published by NonKYC, Coinbase Exchange,
 Kraken, Bitstamp, Frankfurter, the European Central Bank and Narodowy Bank Polski; CoinGecko is
 used as a check only. Currency names, symbols and digits come from Unicode CLDR (Unicode
