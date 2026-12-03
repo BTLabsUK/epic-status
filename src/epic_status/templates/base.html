@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}" />
     <link rel="icon" href="/static/{{ status_icon }}" type="image/svg+xml" />
     <link rel="alternate" type="application/atom+xml" title="{{ chain_label }} incidents" href="/feed.atom{{ chain_query }}" />
+    {% block head %}{% endblock %}
   </head>
   <body>
     <a class="sr-only" href="#main">Skip to content</a>
