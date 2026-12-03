@@ -1,0 +1,152 @@
+# Rates API
+
+Signed exchange rates for Epic Cash: the EPIC price in USD, in about 150 fiat currencies, two
+metals and seven coins, with history for charts. Epic wallets use it in place of CoinGecko.
+It is free to use, for anyone. Please credit the sources (list below).
+
+Base address: `https://status.btlabs.uk/api/v1/rates/`, also on the status page's onion address
+at the same path.
+
+| File | Signed | Changes | Expires | Cache-Control max-age |
+| --- | --- | --- | --- | --- |
+| `latest.json` | yes | every minute | 2 days | 60 s |
+| `currencies.json` | yes | when the currency list changes, at least every 30 days | 1 year | 3600 s |
+| `history/<code>.json` | yes | every 5 minutes | 7 days | 300 s |
+| `health.json` | no | every minute | | 60 s |
+| `/api/v1/price.json` | no | every minute | | 60 s |
+
+All are static files served by nginx, with an ETag. Revalidate with `If-None-Match` and the
+server answers `304`. CORS is open (`Access-Control-Allow-Origin: *`). Requests are not logged.
+
+The page at [/rates](https://status.btlabs.uk/rates) shows the same data: the price, how it was
+made, the sources and their health.
+
+## Signatures
+
+`latest.json`, `currencies.json` and `history/<code>.json` are DSSE envelopes signed with
+Ed25519, in the format of FORMAT.md v1 (btlabs-public): `{"payloadType", "payload" (base64),
+"signatures": [{"keyid", "sig"}]}`, where the key id is the first 16 hex digits of the SHA-256
+of the raw public key. Check the signature, the payload type, `expires_at` and that `serial`
+never goes down before you use a file.
+
+| Payload type | File | Size cap |
+| --- | --- | --- |
+| `application/vnd.btlabs.rates+json` | `latest.json` | 64 KiB |
+| `application/vnd.btlabs.currencies+json` | `currencies.json` | 256 KiB |
+| `application/vnd.btlabs.rates-history+json` | `history/<code>.json` | 64 KiB |
+
+Keys (`src/epic_status/keys/rates-keyring.json`):
+
+| Key id | Label | Rank |
+| --- | --- | --- |
+| `ba9b3e36819ce116` | `btlabs-rates-2026-a` | 1, signs the files |
+| `0f5cacaeca7e9ccf` | `btlabs-rates-2026-b` | 2, kept offline to revoke or replace key 1 |
+
+`epic-status rates verify <dir> --keyring <file>` checks a copy of the files the way a wallet
+does.
+
+## Payloads
+
+Every signed payload has `schema` (1), `serial` (unix seconds, strictly increasing per file),
+`issued_at` and `expires_at` (UTC, `YYYY-MM-DDTHH:MM:SSZ`). Currency codes are lower case.
+
+### `latest.json`
+
+```json
+{"schema": 1, "serial": 1796291087, "issued_at": "2026-12-03T09:44:47Z",
+ "as_of": "2026-12-03T09:44:47Z", "expires_at": "2026-12-05T09:44:47Z",
+ "epic": {"usd": 0.975995, "as_of": "2026-12-03T09:44:47Z", "change_24h": null,
+          "volume_usd_24h": 65072.25, "markets": 2, "status": "ok"},
+ "fx_date": "2026-12-03",
+ "rates": {"aed": 3.58434, "btc": 1.80968e-05, "eur": 0.897437, "usd": 0.975995}}
+```
+
+- `rates`: the price of 1 EPIC in each currency, six significant digits.
+- `epic.status`: `ok`; `degraded` (one market, or the markets disagree); `stale` (no usable
+  market for 30 minutes, the last price is kept). Show a stale price as stale.
+- `fx_date`: the reference date of the FX tables. `fx_age_days`, when present, lists the
+  currencies whose rate is more than 3 days older. A rate more than 30 days old is left out.
+
+### `currencies.json`
+
+The list of currencies in `rates`, with what a wallet needs to show them: `code`, `kind`
+(`fiat`, `metal`, `crypto`), `digits`, `symbol`, `flag` and `countries`.
+
+### `history/<code>.json`
+
+```json
+{"schema": 1, "code": "eur", "as_of": "...", "series": {
+  "1d": {"start": 1796204700, "step": 300, "v": [null, null, 0.896771]},
+  "7d": {...}, "30d": {...}, "1y": {...}, "all": {...}}}
+```
+
+The EPIC price in `<code>` over time. `v[i]` is the value at `start + i * step`; `null` is a gap.
+Steps: `1d` 5 min, `7d` 1 h, `30d` 4 h, `1y` 1 day, `all` 1 week.
+
+### `health.json`
+
+Plain JSON for monitoring: the EPIC result with each market and why it counts or not, the
+majors, FX coverage and every source's last answer and error.
+
+### `/api/v1/price.json`
+
+The older unsigned shape that wallets read before this API, kept for them:
+
+```json
+{"schema": 1, "coin": "epic-cash", "source": "btlabs", "updated_at": "...",
+ "source_updated_at": "...", "prices": {"usd": 0.975995, "eur": 0.897437, "btc": 1.80968e-05}}
+```
+
+## How the numbers are made
+
+Settings are in `config/rates.toml`. The collector runs every minute.
+
+**EPIC.** From the NonKYC EPIC/USDT and EPIC/XMR markets. EPIC/XMR is converted with NonKYC's own
+XMR/USDT, and only while that is within 3 % of the majors' XMR/USD. USDT counts as USD within
+0.5 %. A market is dropped when its book spread is over 10 %, its 24 h volume under $500, or it
+has not traded for 6 hours; with no trade in 15 minutes the mid price is used. With three or more
+markets, outliers are dropped and no market weighs more than 60 %. Two markets more than 10 %
+apart: the larger one is used and the status is `degraded`. The published price is the
+volume-weighted mean, then the median of the last 5 results. A move over 25 % is held until it
+lasts 3 runs.
+
+**Coins.** BTC, ETH, LTC, SOL, XMR, USDT and USDC in USD: the median of Coinbase Exchange, Kraken
+and Bitstamp. Coinbase has no XMR or USDC, Bitstamp no XMR.
+
+**Fiat and metals.** Frankfurter every 15 minutes, checked against the ECB and NBP tables A and
+B. A rate more than 2 % off the central bank uses the central bank. A move over 20 % from one
+source waits for the next table. Pegged currencies (BMD, BTN, KYD, FKP, SHP) follow their
+anchor. KPW and VED get no rate.
+
+**CoinGecko** is fetched every 10 minutes and shown on the Rates page as a check. It is never
+stored as a price or served.
+
+## Credits
+
+- [NonKYC](https://nonkyc.io): EPIC/USDT, EPIC/XMR and XMR/USDT markets
+- [Coinbase Exchange](https://exchange.coinbase.com), [Kraken](https://www.kraken.com),
+  [Bitstamp](https://www.bitstamp.net): coin prices in USD
+- [Frankfurter](https://frankfurter.dev): daily FX rates from central banks
+- [European Central Bank](https://www.ecb.europa.eu): euro reference rates
+- [Narodowy Bank Polski](https://nbp.pl): tables A and B
+- [CoinGecko](https://www.coingecko.com): the EPIC price check
+- [Unicode CLDR](https://cldr.unicode.org) and SIX (ISO 4217): currency names, symbols and digits
+
+## For operators
+
+- Code: `src/epic_status/rates/`. CLI: `epic-status rates collect | backfill | build-meta |
+  keygen | verify | migrate`.
+- Service: `ops/systemd/epic-rates.service` (oneshot) and `epic-rates.timer` (every minute).
+  State in `/var/lib/epic-rates/rates.db`; files in `/var/www/epic-rates` and
+  `/var/www/epic-price/price.json`. The signing key is `/etc/epic-rates/signing.key` (PEM
+  PKCS8 Ed25519, root 0600), passed in with `LoadCredential=`; it is never logged.
+- nginx: `ops/nginx/status.btlabs.uk.conf` and `status-onion.conf`, with the `status_rates`
+  zone and the Cache-Control map in `status-ratelimit.conf`. Wallets are not throttled: 50
+  requests a second per address with a burst of 500 on the clearnet, no limit on the onion.
+- Back-fill once after the first run: `epic-status rates backfill --db /var/lib/epic-rates/rates.db`
+  (EPIC daily candles, the ECB history and the Frankfurter series; it never overwrites live
+  data).
+- Alarms: the status board checks `health.json` every minute and sends a Telegram note through
+  the feedback bot (`kind: "rates"`) when the EPIC price is stale, a source has failed for over
+  an hour, or the files are over 10 minutes old. It sends one note per new problem and one when
+  all is clear.
