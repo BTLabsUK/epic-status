@@ -1,0 +1,3233 @@
+{
+ "iso4217": "2026-09-17",
+ "cldr": "49.0.0",
+ "currencies": [
+  {
+   "code": "aed",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ae",
+   "countries": [
+    "ae"
+   ],
+   "symbol": "AED",
+   "narrow": "AED",
+   "names": {
+    "en": "United Arab Emirates Dirham",
+    "de": "VAE-Dirham",
+    "pl": "dirham ZEA",
+    "ru": "дирхам ОАЭ",
+    "th": "เดอร์แฮมสหรัฐอาหรับเอมิเรตส์",
+    "zh": "阿联酋迪拉姆"
+   }
+  },
+  {
+   "code": "afn",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "af",
+   "countries": [
+    "af"
+   ],
+   "symbol": "AFN",
+   "narrow": "؋",
+   "names": {
+    "en": "Afghan Afghani",
+    "de": "Afghanischer Afghani",
+    "pl": "afgani afgańskie",
+    "ru": "афгани",
+    "th": "อัฟกานิอัฟกานิสถาน",
+    "zh": "阿富汗尼"
+   }
+  },
+  {
+   "code": "all",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "al",
+   "countries": [
+    "al"
+   ],
+   "symbol": "ALL",
+   "narrow": "ALL",
+   "names": {
+    "en": "Albanian Lek",
+    "de": "Albanischer Lek",
+    "pl": "lek albański",
+    "ru": "албанский лек",
+    "th": "เลกแอลเบเนีย",
+    "zh": "阿尔巴尼亚列克"
+   }
+  },
+  {
+   "code": "amd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "am",
+   "countries": [
+    "am"
+   ],
+   "symbol": "AMD",
+   "narrow": "֏",
+   "names": {
+    "en": "Armenian Dram",
+    "de": "Armenischer Dram",
+    "pl": "dram armeński",
+    "ru": "армянский драм",
+    "th": "แดรมอาร์เมเนีย",
+    "zh": "亚美尼亚德拉姆"
+   }
+  },
+  {
+   "code": "aoa",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ao",
+   "countries": [
+    "ao"
+   ],
+   "symbol": "AOA",
+   "narrow": "Kz",
+   "names": {
+    "en": "Angolan Kwanza",
+    "de": "Angolanischer Kwanza",
+    "pl": "kwanza angolska",
+    "ru": "ангольская кванза",
+    "th": "กวานซาแองโกลา",
+    "zh": "安哥拉宽扎"
+   }
+  },
+  {
+   "code": "ars",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ar",
+   "countries": [
+    "ar"
+   ],
+   "symbol": "ARS",
+   "narrow": "$",
+   "names": {
+    "en": "Argentine Peso",
+    "de": "Argentinischer Peso",
+    "pl": "peso argentyńskie",
+    "ru": "аргентинский песо",
+    "th": "เปโซอาร์เจนตินา",
+    "zh": "阿根廷比索"
+   }
+  },
+  {
+   "code": "aud",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "au",
+   "countries": [
+    "au",
+    "cc",
+    "cx",
+    "hm",
+    "ki",
+    "nf",
+    "nr",
+    "tv"
+   ],
+   "symbol": "A$",
+   "narrow": "$",
+   "names": {
+    "en": "Australian Dollar",
+    "de": "Australischer Dollar",
+    "pl": "dolar australijski",
+    "ru": "австралийский доллар",
+    "th": "ดอลลาร์ออสเตรเลีย",
+    "zh": "澳大利亚元"
+   },
+   "popular": 7
+  },
+  {
+   "code": "awg",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "aw",
+   "countries": [
+    "aw"
+   ],
+   "symbol": "AWG",
+   "narrow": "AWG",
+   "names": {
+    "en": "Aruban Florin",
+    "de": "Aruba-Florin",
+    "pl": "florin arubański",
+    "ru": "арубанский флорин",
+    "th": "ฟลอรินอารูบา",
+    "zh": "阿鲁巴弗罗林"
+   }
+  },
+  {
+   "code": "azn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "az",
+   "countries": [
+    "az"
+   ],
+   "symbol": "AZN",
+   "narrow": "₼",
+   "names": {
+    "en": "Azerbaijani Manat",
+    "de": "Aserbaidschan-Manat",
+    "pl": "manat azerski",
+    "ru": "азербайджанский манат",
+    "th": "มานัตอาเซอร์ไบจาน",
+    "zh": "阿塞拜疆马纳特"
+   }
+  },
+  {
+   "code": "bam",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ba",
+   "countries": [
+    "ba"
+   ],
+   "symbol": "BAM",
+   "narrow": "KM",
+   "names": {
+    "en": "Bosnia-Herzegovina Convertible Mark",
+    "de": "Konvertible Mark Bosnien und Herzegowina",
+    "pl": "marka zamienna Bośni i Hercegowiny",
+    "ru": "конвертируемая марка Боснии и Герцеговины",
+    "th": "มาร์กบอสเนีย-เฮอร์เซโกวีนา",
+    "zh": "波斯尼亚-黑塞哥维那可兑换马克"
+   }
+  },
+  {
+   "code": "bbd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bb",
+   "countries": [
+    "bb"
+   ],
+   "symbol": "BBD",
+   "narrow": "$",
+   "names": {
+    "en": "Barbadian Dollar",
+    "de": "Barbados-Dollar",
+    "pl": "dolar barbadoski",
+    "ru": "барбадосский доллар",
+    "th": "ดอลลาร์บาร์เบโดส",
+    "zh": "巴巴多斯元"
+   }
+  },
+  {
+   "code": "bdt",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bd",
+   "countries": [
+    "bd"
+   ],
+   "symbol": "BDT",
+   "narrow": "৳",
+   "names": {
+    "en": "Bangladeshi Taka",
+    "de": "Bangladesch-Taka",
+    "pl": "taka bengalska",
+    "ru": "бангладешская така",
+    "th": "ตากาบังกลาเทศ",
+    "zh": "孟加拉塔卡"
+   }
+  },
+  {
+   "code": "bhd",
+   "kind": "fiat",
+   "digits": 3,
+   "flag": "bh",
+   "countries": [
+    "bh"
+   ],
+   "symbol": "BHD",
+   "narrow": "BHD",
+   "names": {
+    "en": "Bahraini Dinar",
+    "de": "Bahrain-Dinar",
+    "pl": "dinar bahrański",
+    "ru": "бахрейнский динар",
+    "th": "ดีนาร์บาห์เรน",
+    "zh": "巴林第纳尔"
+   }
+  },
+  {
+   "code": "bif",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "bi",
+   "countries": [
+    "bi"
+   ],
+   "symbol": "BIF",
+   "narrow": "BIF",
+   "names": {
+    "en": "Burundian Franc",
+    "de": "Burundi-Franc",
+    "pl": "frank burundyjski",
+    "ru": "бурундийский франк",
+    "th": "ฟรังก์บุรุนดี",
+    "zh": "布隆迪法郎"
+   }
+  },
+  {
+   "code": "bmd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bm",
+   "countries": [
+    "bm"
+   ],
+   "symbol": "BMD",
+   "narrow": "$",
+   "names": {
+    "en": "Bermudan Dollar",
+    "de": "Bermuda-Dollar",
+    "pl": "dolar bermudzki",
+    "ru": "бермудский доллар",
+    "th": "ดอลลาร์เบอร์มิวดา",
+    "zh": "百慕大元"
+   }
+  },
+  {
+   "code": "bnd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bn",
+   "countries": [
+    "bn"
+   ],
+   "symbol": "BND",
+   "narrow": "$",
+   "names": {
+    "en": "Brunei Dollar",
+    "de": "Brunei-Dollar",
+    "pl": "dolar brunejski",
+    "ru": "брунейский доллар",
+    "th": "ดอลลาร์บรูไน",
+    "zh": "文莱元"
+   }
+  },
+  {
+   "code": "bob",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bo",
+   "countries": [
+    "bo"
+   ],
+   "symbol": "BOB",
+   "narrow": "Bs",
+   "names": {
+    "en": "Bolivian Boliviano",
+    "de": "Bolivianischer Boliviano",
+    "pl": "boliviano boliwijskie",
+    "ru": "боливийский боливиано",
+    "th": "โบลิเวียโนโบลิเวีย",
+    "zh": "玻利维亚诺"
+   }
+  },
+  {
+   "code": "brl",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "br",
+   "countries": [
+    "br"
+   ],
+   "symbol": "R$",
+   "narrow": "R$",
+   "names": {
+    "en": "Brazilian Real",
+    "de": "Brasilianischer Real",
+    "pl": "real brazylijski",
+    "ru": "бразильский реал",
+    "th": "เรียลบราซิล",
+    "zh": "巴西雷亚尔"
+   },
+   "popular": 10
+  },
+  {
+   "code": "bsd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bs",
+   "countries": [
+    "bs"
+   ],
+   "symbol": "BSD",
+   "narrow": "$",
+   "names": {
+    "en": "Bahamian Dollar",
+    "de": "Bahamas-Dollar",
+    "pl": "dolar bahamski",
+    "ru": "багамский доллар",
+    "th": "ดอลลาร์บาฮามาส",
+    "zh": "巴哈马元"
+   }
+  },
+  {
+   "code": "btc",
+   "kind": "crypto",
+   "digits": 8,
+   "symbol": "₿",
+   "narrow": "₿",
+   "flag": "crypto-btc",
+   "names": {
+    "en": "Bitcoin",
+    "de": "Bitcoin",
+    "pl": "Bitcoin",
+    "ru": "Биткоин",
+    "th": "บิตคอยน์",
+    "zh": "比特币"
+   },
+   "popular": 21
+  },
+  {
+   "code": "btn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bt",
+   "countries": [
+    "bt"
+   ],
+   "symbol": "BTN",
+   "narrow": "BTN",
+   "names": {
+    "en": "Bhutanese Ngultrum",
+    "de": "Bhutan-Ngultrum",
+    "pl": "ngultrum bhutański",
+    "ru": "бутанский нгултрум",
+    "th": "เอ็งกุลตรัมภูฏาน",
+    "zh": "不丹努尔特鲁姆"
+   }
+  },
+  {
+   "code": "bwp",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bw",
+   "countries": [
+    "bw"
+   ],
+   "symbol": "BWP",
+   "narrow": "P",
+   "names": {
+    "en": "Botswanan Pula",
+    "de": "Botswanischer Pula",
+    "pl": "pula botswańska",
+    "ru": "ботсванская пула",
+    "th": "ปูลาบอตสวานา",
+    "zh": "博茨瓦纳普拉"
+   }
+  },
+  {
+   "code": "byn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "by",
+   "countries": [
+    "by"
+   ],
+   "symbol": "BYN",
+   "narrow": "BYN",
+   "names": {
+    "en": "Belarusian Ruble",
+    "de": "Weißrussischer Rubel",
+    "pl": "rubel białoruski",
+    "ru": "белорусский рубль",
+    "th": "รูเบิลเบลารุส",
+    "zh": "白俄罗斯卢布"
+   }
+  },
+  {
+   "code": "bzd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "bz",
+   "countries": [
+    "bz"
+   ],
+   "symbol": "BZD",
+   "narrow": "$",
+   "names": {
+    "en": "Belize Dollar",
+    "de": "Belize-Dollar",
+    "pl": "dolar belizeński",
+    "ru": "белизский доллар",
+    "th": "ดอลลาร์เบลีซ",
+    "zh": "伯利兹元"
+   }
+  },
+  {
+   "code": "cad",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ca",
+   "countries": [
+    "ca"
+   ],
+   "symbol": "CA$",
+   "narrow": "$",
+   "names": {
+    "en": "Canadian Dollar",
+    "de": "Kanadischer Dollar",
+    "pl": "dolar kanadyjski",
+    "ru": "канадский доллар",
+    "th": "ดอลลาร์แคนาดา",
+    "zh": "加拿大元"
+   },
+   "popular": 6
+  },
+  {
+   "code": "cdf",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cd",
+   "countries": [
+    "cd"
+   ],
+   "symbol": "CDF",
+   "narrow": "CDF",
+   "names": {
+    "en": "Congolese Franc",
+    "de": "Kongo-Franc",
+    "pl": "frank kongijski",
+    "ru": "конголезский франк",
+    "th": "ฟรังก์คองโก",
+    "zh": "刚果法郎"
+   }
+  },
+  {
+   "code": "chf",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ch",
+   "countries": [
+    "ch",
+    "li"
+   ],
+   "symbol": "CHF",
+   "narrow": "Fr.",
+   "names": {
+    "en": "Swiss Franc",
+    "de": "Schweizer Franken",
+    "pl": "frank szwajcarski",
+    "ru": "швейцарский франк",
+    "th": "ฟรังก์สวิส",
+    "zh": "瑞士法郎"
+   },
+   "popular": 8
+  },
+  {
+   "code": "clp",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "cl",
+   "countries": [
+    "cl"
+   ],
+   "symbol": "CLP",
+   "narrow": "$",
+   "names": {
+    "en": "Chilean Peso",
+    "de": "Chilenischer Peso",
+    "pl": "peso chilijskie",
+    "ru": "чилийский песо",
+    "th": "เปโซชิลี",
+    "zh": "智利比索"
+   }
+  },
+  {
+   "code": "cny",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cn",
+   "countries": [
+    "cn"
+   ],
+   "symbol": "CN¥",
+   "narrow": "¥",
+   "names": {
+    "en": "Chinese Yuan",
+    "de": "Renminbi Yuan",
+    "pl": "juan chiński",
+    "ru": "китайский юань",
+    "th": "หยวนจีน",
+    "zh": "人民币"
+   },
+   "popular": 5
+  },
+  {
+   "code": "cop",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "co",
+   "countries": [
+    "co"
+   ],
+   "symbol": "COP",
+   "narrow": "$",
+   "names": {
+    "en": "Colombian Peso",
+    "de": "Kolumbianischer Peso",
+    "pl": "peso kolumbijskie",
+    "ru": "колумбийский песо",
+    "th": "เปโซโคลอมเบีย",
+    "zh": "哥伦比亚比索"
+   }
+  },
+  {
+   "code": "crc",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cr",
+   "countries": [
+    "cr"
+   ],
+   "symbol": "CRC",
+   "narrow": "₡",
+   "names": {
+    "en": "Costa Rican Colón",
+    "de": "Costa-Rica-Colón",
+    "pl": "colon kostarykański",
+    "ru": "костариканский колон",
+    "th": "โกลองคอสตาริกา",
+    "zh": "哥斯达黎加科朗"
+   }
+  },
+  {
+   "code": "cup",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cu",
+   "countries": [
+    "cu"
+   ],
+   "symbol": "CUP",
+   "narrow": "$",
+   "names": {
+    "en": "Cuban Peso",
+    "de": "Kubanischer Peso",
+    "pl": "peso kubańskie",
+    "ru": "кубинский песо",
+    "th": "เปโซคิวบา",
+    "zh": "古巴比索"
+   }
+  },
+  {
+   "code": "cve",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cv",
+   "countries": [
+    "cv"
+   ],
+   "symbol": "CVE",
+   "narrow": "CVE",
+   "names": {
+    "en": "Cape Verdean Escudo",
+    "de": "Cabo-Verde-Escudo",
+    "pl": "escudo zielonoprzylądkowe",
+    "ru": "эскудо Кабо-Верде",
+    "th": "เอสคูโดเคปเวิร์ด",
+    "zh": "佛得角埃斯库多"
+   }
+  },
+  {
+   "code": "czk",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cz",
+   "countries": [
+    "cz"
+   ],
+   "symbol": "CZK",
+   "narrow": "Kč",
+   "names": {
+    "en": "Czech Koruna",
+    "de": "Tschechische Krone",
+    "pl": "korona czeska",
+    "ru": "чешская крона",
+    "th": "โครูนาสาธารณรัฐเช็ก",
+    "zh": "捷克克朗"
+   }
+  },
+  {
+   "code": "djf",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "dj",
+   "countries": [
+    "dj"
+   ],
+   "symbol": "DJF",
+   "narrow": "DJF",
+   "names": {
+    "en": "Djiboutian Franc",
+    "de": "Dschibuti-Franc",
+    "pl": "frank dżibutyjski",
+    "ru": "франк Джибути",
+    "th": "ฟรังก์จิบูตี",
+    "zh": "吉布提法郎"
+   }
+  },
+  {
+   "code": "dkk",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "dk",
+   "countries": [
+    "dk",
+    "fo",
+    "gl"
+   ],
+   "symbol": "DKK",
+   "narrow": "kr",
+   "names": {
+    "en": "Danish Krone",
+    "de": "Dänische Krone",
+    "pl": "korona duńska",
+    "ru": "датская крона",
+    "th": "โครนเดนมาร์ก",
+    "zh": "丹麦克朗"
+   }
+  },
+  {
+   "code": "dop",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "do",
+   "countries": [
+    "do"
+   ],
+   "symbol": "DOP",
+   "narrow": "$",
+   "names": {
+    "en": "Dominican Peso",
+    "de": "Dominikanischer Peso",
+    "pl": "peso dominikańskie",
+    "ru": "доминиканский песо",
+    "th": "เปโซโดมินิกัน",
+    "zh": "多米尼加比索"
+   }
+  },
+  {
+   "code": "dzd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "dz",
+   "countries": [
+    "dz"
+   ],
+   "symbol": "DZD",
+   "narrow": "DZD",
+   "names": {
+    "en": "Algerian Dinar",
+    "de": "Algerischer Dinar",
+    "pl": "dinar algierski",
+    "ru": "алжирский динар",
+    "th": "ดีนาร์แอลจีเรีย",
+    "zh": "阿尔及利亚第纳尔"
+   }
+  },
+  {
+   "code": "egp",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "eg",
+   "countries": [
+    "eg"
+   ],
+   "symbol": "EGP",
+   "narrow": "E£",
+   "names": {
+    "en": "Egyptian Pound",
+    "de": "Ägyptisches Pfund",
+    "pl": "funt egipski",
+    "ru": "египетский фунт",
+    "th": "ปอนด์อียิปต์",
+    "zh": "埃及镑"
+   }
+  },
+  {
+   "code": "ern",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "er",
+   "countries": [
+    "er"
+   ],
+   "symbol": "ERN",
+   "narrow": "ERN",
+   "names": {
+    "en": "Eritrean Nakfa",
+    "de": "Eritreischer Nakfa",
+    "pl": "nakfa erytrejska",
+    "ru": "эритрейская накфа",
+    "th": "แนกฟาเอริเทรีย",
+    "zh": "厄立特里亚纳克法"
+   }
+  },
+  {
+   "code": "etb",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "et",
+   "countries": [
+    "et"
+   ],
+   "symbol": "ETB",
+   "narrow": "ETB",
+   "names": {
+    "en": "Ethiopian Birr",
+    "de": "Äthiopischer Birr",
+    "pl": "birr etiopski",
+    "ru": "эфиопский быр",
+    "th": "เบอรร์เอธิโอเปีย",
+    "zh": "埃塞俄比亚比尔"
+   }
+  },
+  {
+   "code": "eth",
+   "kind": "crypto",
+   "digits": 6,
+   "symbol": "Ξ",
+   "narrow": "Ξ",
+   "flag": "crypto-eth",
+   "names": {
+    "en": "Ether",
+    "de": "Ether",
+    "pl": "Ether",
+    "ru": "Эфир",
+    "th": "อีเธอร์",
+    "zh": "以太币"
+   },
+   "popular": 23
+  },
+  {
+   "code": "eur",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "eu",
+   "countries": [
+    "ad",
+    "at",
+    "ax",
+    "be",
+    "bg",
+    "bl",
+    "cy",
+    "de",
+    "ee",
+    "es",
+    "fi",
+    "fr",
+    "gf",
+    "gp",
+    "gr",
+    "hr",
+    "ic",
+    "ie",
+    "it",
+    "lt",
+    "lu",
+    "lv",
+    "mc",
+    "me",
+    "mf",
+    "mq",
+    "mt",
+    "nl",
+    "pm",
+    "pt",
+    "re",
+    "si",
+    "sk",
+    "sm",
+    "tf",
+    "va",
+    "xk",
+    "yt"
+   ],
+   "symbol": "€",
+   "narrow": "€",
+   "names": {
+    "en": "Euro",
+    "de": "Euro",
+    "pl": "euro",
+    "ru": "евро",
+    "th": "ยูโร",
+    "zh": "欧元"
+   },
+   "popular": 2
+  },
+  {
+   "code": "fjd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "fj",
+   "countries": [
+    "fj"
+   ],
+   "symbol": "FJD",
+   "narrow": "$",
+   "names": {
+    "en": "Fijian Dollar",
+    "de": "Fidschi-Dollar",
+    "pl": "dolar fidżyjski",
+    "ru": "доллар Фиджи",
+    "th": "ดอลลาร์ฟิจิ",
+    "zh": "斐济元"
+   }
+  },
+  {
+   "code": "fkp",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "fk",
+   "countries": [
+    "fk"
+   ],
+   "symbol": "FKP",
+   "narrow": "£",
+   "names": {
+    "en": "Falkland Islands Pound",
+    "de": "Falkland-Pfund",
+    "pl": "funt falklandzki",
+    "ru": "фунт Фолклендских островов",
+    "th": "ปอนด์หมู่เกาะฟอล์กแลนด์",
+    "zh": "福克兰群岛镑"
+   }
+  },
+  {
+   "code": "gbp",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "gb",
+   "countries": [
+    "gb",
+    "gg",
+    "gs",
+    "im",
+    "je",
+    "ta"
+   ],
+   "symbol": "£",
+   "narrow": "£",
+   "names": {
+    "en": "British Pound",
+    "de": "Britisches Pfund",
+    "pl": "funt szterling",
+    "ru": "британский фунт стерлингов",
+    "th": "ปอนด์สเตอร์ลิง (สหราชอาณาจักร)",
+    "zh": "英镑"
+   },
+   "popular": 3
+  },
+  {
+   "code": "gel",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ge",
+   "countries": [
+    "ge"
+   ],
+   "symbol": "GEL",
+   "narrow": "₾",
+   "names": {
+    "en": "Georgian Lari",
+    "de": "Georgischer Lari",
+    "pl": "lari gruzińskie",
+    "ru": "грузинский лари",
+    "th": "ลารีจอร์เจีย",
+    "zh": "格鲁吉亚拉里"
+   }
+  },
+  {
+   "code": "ghs",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "gh",
+   "countries": [
+    "gh"
+   ],
+   "symbol": "GHS",
+   "narrow": "GH₵",
+   "names": {
+    "en": "Ghanaian Cedi",
+    "de": "Ghanaischer Cedi",
+    "pl": "cedi ghańskie",
+    "ru": "ганский седи",
+    "th": "เซดีกานา",
+    "zh": "加纳塞地"
+   }
+  },
+  {
+   "code": "gip",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "gi",
+   "countries": [
+    "gi"
+   ],
+   "symbol": "GIP",
+   "narrow": "£",
+   "names": {
+    "en": "Gibraltar Pound",
+    "de": "Gibraltar-Pfund",
+    "pl": "funt gibraltarski",
+    "ru": "гибралтарский фунт",
+    "th": "ปอนด์ยิบรอลตาร์",
+    "zh": "直布罗陀镑"
+   }
+  },
+  {
+   "code": "gmd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "gm",
+   "countries": [
+    "gm"
+   ],
+   "symbol": "GMD",
+   "narrow": "GMD",
+   "names": {
+    "en": "Gambian Dalasi",
+    "de": "Gambia-Dalasi",
+    "pl": "dalasi gambijskie",
+    "ru": "гамбийский даласи",
+    "th": "ดาลาซีแกมเบีย",
+    "zh": "冈比亚达拉西"
+   }
+  },
+  {
+   "code": "gnf",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "gn",
+   "countries": [
+    "gn"
+   ],
+   "symbol": "GNF",
+   "narrow": "FG",
+   "names": {
+    "en": "Guinean Franc",
+    "de": "Guinea-Franc",
+    "pl": "frank gwinejski",
+    "ru": "гвинейский франк",
+    "th": "ฟรังก์กินี",
+    "zh": "几内亚法郎"
+   }
+  },
+  {
+   "code": "gtq",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "gt",
+   "countries": [
+    "gt"
+   ],
+   "symbol": "GTQ",
+   "narrow": "Q",
+   "names": {
+    "en": "Guatemalan Quetzal",
+    "de": "Guatemaltekischer Quetzal",
+    "pl": "quetzal gwatemalski",
+    "ru": "гватемальский кетсаль",
+    "th": "เควตซัลกัวเตมาลา",
+    "zh": "危地马拉格查尔"
+   }
+  },
+  {
+   "code": "gyd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "gy",
+   "countries": [
+    "gy"
+   ],
+   "symbol": "GYD",
+   "narrow": "$",
+   "names": {
+    "en": "Guyanaese Dollar",
+    "de": "Guyana-Dollar",
+    "pl": "dolar gujański",
+    "ru": "гайанский доллар",
+    "th": "ดอลลาร์กายอานา",
+    "zh": "圭亚那元"
+   }
+  },
+  {
+   "code": "hkd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "hk",
+   "countries": [
+    "hk"
+   ],
+   "symbol": "HK$",
+   "narrow": "$",
+   "names": {
+    "en": "Hong Kong Dollar",
+    "de": "Hongkong-Dollar",
+    "pl": "dolar hongkoński",
+    "ru": "гонконгский доллар",
+    "th": "ดอลลาร์ฮ่องกง",
+    "zh": "港元"
+   },
+   "popular": 18
+  },
+  {
+   "code": "hnl",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "hn",
+   "countries": [
+    "hn"
+   ],
+   "symbol": "HNL",
+   "narrow": "L",
+   "names": {
+    "en": "Honduran Lempira",
+    "de": "Honduras-Lempira",
+    "pl": "lempira honduraska",
+    "ru": "гондурасская лемпира",
+    "th": "เลมปิราฮอนดูรัส",
+    "zh": "洪都拉斯伦皮拉"
+   }
+  },
+  {
+   "code": "htg",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ht",
+   "countries": [
+    "ht"
+   ],
+   "symbol": "HTG",
+   "narrow": "HTG",
+   "names": {
+    "en": "Haitian Gourde",
+    "de": "Haitianische Gourde",
+    "pl": "gourde haitański",
+    "ru": "гаитянский гурд",
+    "th": "กูร์ดเฮติ",
+    "zh": "海地古德"
+   }
+  },
+  {
+   "code": "huf",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "hu",
+   "countries": [
+    "hu"
+   ],
+   "symbol": "HUF",
+   "narrow": "Ft",
+   "names": {
+    "en": "Hungarian Forint",
+    "de": "Ungarischer Forint",
+    "pl": "forint węgierski",
+    "ru": "венгерский форинт",
+    "th": "ฟอรินต์ฮังการี",
+    "zh": "匈牙利福林"
+   }
+  },
+  {
+   "code": "idr",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "id",
+   "countries": [
+    "id"
+   ],
+   "symbol": "IDR",
+   "narrow": "Rp",
+   "names": {
+    "en": "Indonesian Rupiah",
+    "de": "Indonesische Rupiah",
+    "pl": "rupia indonezyjska",
+    "ru": "индонезийская рупия",
+    "th": "รูเปียห์อินโดนีเซีย",
+    "zh": "印度尼西亚卢比"
+   },
+   "popular": 16
+  },
+  {
+   "code": "ils",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "il",
+   "countries": [
+    "il",
+    "ps"
+   ],
+   "symbol": "₪",
+   "narrow": "₪",
+   "names": {
+    "en": "Israeli New Shekel",
+    "de": "Israelischer Neuer Schekel",
+    "pl": "nowy szekel izraelski",
+    "ru": "новый израильский шекель",
+    "th": "นิวเชเกลอิสราเอล",
+    "zh": "以色列新谢克尔"
+   }
+  },
+  {
+   "code": "inr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "in",
+   "countries": [
+    "bt",
+    "in"
+   ],
+   "symbol": "₹",
+   "narrow": "₹",
+   "names": {
+    "en": "Indian Rupee",
+    "de": "Indische Rupie",
+    "pl": "rupia indyjska",
+    "ru": "индийская рупия",
+    "th": "รูปีอินเดีย",
+    "zh": "印度卢比"
+   },
+   "popular": 9
+  },
+  {
+   "code": "iqd",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "iq",
+   "countries": [
+    "iq"
+   ],
+   "symbol": "IQD",
+   "narrow": "IQD",
+   "names": {
+    "en": "Iraqi Dinar",
+    "de": "Irakischer Dinar",
+    "pl": "dinar iracki",
+    "ru": "иракский динар",
+    "th": "ดีนาร์อิรัก",
+    "zh": "伊拉克第纳尔"
+   }
+  },
+  {
+   "code": "irr",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "ir",
+   "countries": [
+    "ir"
+   ],
+   "symbol": "IRR",
+   "narrow": "IRR",
+   "names": {
+    "en": "Iranian Rial",
+    "de": "Iranischer Rial",
+    "pl": "rial irański",
+    "ru": "иранский риал",
+    "th": "เรียลอิหร่าน",
+    "zh": "伊朗里亚尔"
+   }
+  },
+  {
+   "code": "isk",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "is",
+   "countries": [
+    "is"
+   ],
+   "symbol": "ISK",
+   "narrow": "kr",
+   "names": {
+    "en": "Icelandic Króna",
+    "de": "Isländische Krone",
+    "pl": "korona islandzka",
+    "ru": "исландская крона",
+    "th": "โครนาไอซ์แลนด์",
+    "zh": "冰岛克朗"
+   }
+  },
+  {
+   "code": "jmd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "jm",
+   "countries": [
+    "jm"
+   ],
+   "symbol": "JMD",
+   "narrow": "$",
+   "names": {
+    "en": "Jamaican Dollar",
+    "de": "Jamaika-Dollar",
+    "pl": "dolar jamajski",
+    "ru": "ямайский доллар",
+    "th": "ดอลลาร์จาเมกา",
+    "zh": "牙买加元"
+   }
+  },
+  {
+   "code": "jod",
+   "kind": "fiat",
+   "digits": 3,
+   "flag": "jo",
+   "countries": [
+    "jo",
+    "ps"
+   ],
+   "symbol": "JOD",
+   "narrow": "JOD",
+   "names": {
+    "en": "Jordanian Dinar",
+    "de": "Jordanischer Dinar",
+    "pl": "dinar jordański",
+    "ru": "иорданский динар",
+    "th": "ดีนาร์จอร์แดน",
+    "zh": "约旦第纳尔"
+   }
+  },
+  {
+   "code": "jpy",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "jp",
+   "countries": [
+    "jp"
+   ],
+   "symbol": "¥",
+   "narrow": "¥",
+   "names": {
+    "en": "Japanese Yen",
+    "de": "Japanischer Yen",
+    "pl": "jen japoński",
+    "ru": "японская иена",
+    "th": "เยนญี่ปุ่น",
+    "zh": "日元"
+   },
+   "popular": 4
+  },
+  {
+   "code": "kes",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ke",
+   "countries": [
+    "ke"
+   ],
+   "symbol": "KES",
+   "narrow": "KES",
+   "names": {
+    "en": "Kenyan Shilling",
+    "de": "Kenia-Schilling",
+    "pl": "szyling kenijski",
+    "ru": "кенийский шиллинг",
+    "th": "ชิลลิงเคนยา",
+    "zh": "肯尼亚先令"
+   }
+  },
+  {
+   "code": "kgs",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "kg",
+   "countries": [
+    "kg"
+   ],
+   "symbol": "KGS",
+   "narrow": "⃀",
+   "names": {
+    "en": "Kyrgyz Som",
+    "de": "Kirgisischer Som",
+    "pl": "som kirgiski",
+    "ru": "киргизский сом",
+    "th": "ซอมคีร์กีซสถาน",
+    "zh": "吉尔吉斯斯坦索姆"
+   }
+  },
+  {
+   "code": "khr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "kh",
+   "countries": [
+    "kh"
+   ],
+   "symbol": "KHR",
+   "narrow": "៛",
+   "names": {
+    "en": "Cambodian Riel",
+    "de": "Kambodschanischer Riel",
+    "pl": "riel kambodżański",
+    "ru": "камбоджийский риель",
+    "th": "เรียลกัมพูชา",
+    "zh": "柬埔寨瑞尔"
+   }
+  },
+  {
+   "code": "kmf",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "km",
+   "countries": [
+    "km"
+   ],
+   "symbol": "KMF",
+   "narrow": "CF",
+   "names": {
+    "en": "Comorian Franc",
+    "de": "Komoren-Franc",
+    "pl": "frank komoryjski",
+    "ru": "коморский франк",
+    "th": "ฟรังก์คอโมโรส",
+    "zh": "科摩罗法郎"
+   }
+  },
+  {
+   "code": "kpw",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "kp",
+   "countries": [
+    "kp"
+   ],
+   "symbol": "KPW",
+   "narrow": "₩",
+   "names": {
+    "en": "North Korean Won",
+    "de": "Nordkoreanischer Won",
+    "pl": "won północnokoreański",
+    "ru": "северокорейская вона",
+    "th": "วอนเกาหลีเหนือ",
+    "zh": "朝鲜元"
+   }
+  },
+  {
+   "code": "krw",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "kr",
+   "countries": [
+    "kr"
+   ],
+   "symbol": "₩",
+   "narrow": "₩",
+   "names": {
+    "en": "South Korean Won",
+    "de": "Südkoreanischer Won",
+    "pl": "won południowokoreański",
+    "ru": "южнокорейская вона",
+    "th": "วอนเกาหลีใต้",
+    "zh": "韩元"
+   },
+   "popular": 11
+  },
+  {
+   "code": "kwd",
+   "kind": "fiat",
+   "digits": 3,
+   "flag": "kw",
+   "countries": [
+    "kw"
+   ],
+   "symbol": "KWD",
+   "narrow": "KWD",
+   "names": {
+    "en": "Kuwaiti Dinar",
+    "de": "Kuwait-Dinar",
+    "pl": "dinar kuwejcki",
+    "ru": "кувейтский динар",
+    "th": "ดีนาร์คูเวต",
+    "zh": "科威特第纳尔"
+   }
+  },
+  {
+   "code": "kyd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ky",
+   "countries": [
+    "ky"
+   ],
+   "symbol": "KYD",
+   "narrow": "$",
+   "names": {
+    "en": "Cayman Islands Dollar",
+    "de": "Kaiman-Dollar",
+    "pl": "dolar kajmański",
+    "ru": "доллар Островов Кайман",
+    "th": "ดอลลาร์หมู่เกาะเคย์แมน",
+    "zh": "开曼元"
+   }
+  },
+  {
+   "code": "kzt",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "kz",
+   "countries": [
+    "kz"
+   ],
+   "symbol": "KZT",
+   "narrow": "₸",
+   "names": {
+    "en": "Kazakhstani Tenge",
+    "de": "Kasachischer Tenge",
+    "pl": "tenge kazachskie",
+    "ru": "казахский тенге",
+    "th": "เทงเจคาซัคสถาน",
+    "zh": "哈萨克斯坦坚戈"
+   }
+  },
+  {
+   "code": "lak",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "la",
+   "countries": [
+    "la"
+   ],
+   "symbol": "LAK",
+   "narrow": "₭",
+   "names": {
+    "en": "Laotian Kip",
+    "de": "Laotischer Kip",
+    "pl": "kip laotański",
+    "ru": "лаосский кип",
+    "th": "กีบลาว",
+    "zh": "老挝基普"
+   }
+  },
+  {
+   "code": "lbp",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "lb",
+   "countries": [
+    "lb"
+   ],
+   "symbol": "LBP",
+   "narrow": "L£",
+   "names": {
+    "en": "Lebanese Pound",
+    "de": "Libanesisches Pfund",
+    "pl": "funt libański",
+    "ru": "ливанский фунт",
+    "th": "ปอนด์เลบานอน",
+    "zh": "黎巴嫩镑"
+   }
+  },
+  {
+   "code": "lkr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "lk",
+   "countries": [
+    "lk"
+   ],
+   "symbol": "LKR",
+   "narrow": "Rs",
+   "names": {
+    "en": "Sri Lankan Rupee",
+    "de": "Sri-Lanka-Rupie",
+    "pl": "rupia lankijska",
+    "ru": "шри-ланкийская рупия",
+    "th": "รูปีศรีลังกา",
+    "zh": "斯里兰卡卢比"
+   }
+  },
+  {
+   "code": "lrd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "lr",
+   "countries": [
+    "lr"
+   ],
+   "symbol": "LRD",
+   "narrow": "$",
+   "names": {
+    "en": "Liberian Dollar",
+    "de": "Liberianischer Dollar",
+    "pl": "dolar liberyjski",
+    "ru": "либерийский доллар",
+    "th": "ดอลลาร์ไลบีเรีย",
+    "zh": "利比里亚元"
+   }
+  },
+  {
+   "code": "lsl",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ls",
+   "countries": [
+    "ls"
+   ],
+   "symbol": "LSL",
+   "narrow": "LSL",
+   "names": {
+    "en": "Lesotho Loti",
+    "de": "Loti",
+    "pl": "loti sotyjskie",
+    "ru": "лоти",
+    "th": "โลตีเลโซโท",
+    "zh": "莱索托洛蒂"
+   }
+  },
+  {
+   "code": "ltc",
+   "kind": "crypto",
+   "digits": 6,
+   "symbol": "Ł",
+   "narrow": "Ł",
+   "flag": "crypto-ltc",
+   "names": {
+    "en": "Litecoin",
+    "de": "Litecoin",
+    "pl": "Litecoin",
+    "ru": "Лайткоин",
+    "th": "ไลท์คอยน์",
+    "zh": "莱特币"
+   }
+  },
+  {
+   "code": "lyd",
+   "kind": "fiat",
+   "digits": 3,
+   "flag": "ly",
+   "countries": [
+    "ly"
+   ],
+   "symbol": "LYD",
+   "narrow": "LYD",
+   "names": {
+    "en": "Libyan Dinar",
+    "de": "Libyscher Dinar",
+    "pl": "dinar libijski",
+    "ru": "ливийский динар",
+    "th": "ดีนาร์ลิเบีย",
+    "zh": "利比亚第纳尔"
+   }
+  },
+  {
+   "code": "mad",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ma",
+   "countries": [
+    "eh",
+    "ma"
+   ],
+   "symbol": "MAD",
+   "narrow": "MAD",
+   "names": {
+    "en": "Moroccan Dirham",
+    "de": "Marokkanischer Dirham",
+    "pl": "dirham marokański",
+    "ru": "марокканский дирхам",
+    "th": "ดีแรห์มโมร็อกโก",
+    "zh": "摩洛哥迪拉姆"
+   }
+  },
+  {
+   "code": "mdl",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "md",
+   "countries": [
+    "md"
+   ],
+   "symbol": "MDL",
+   "narrow": "MDL",
+   "names": {
+    "en": "Moldovan Leu",
+    "de": "Moldau-Leu",
+    "pl": "lej mołdawski",
+    "ru": "молдавский лей",
+    "th": "ลิวมอลโดวา",
+    "zh": "摩尔多瓦列伊"
+   }
+  },
+  {
+   "code": "mga",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "mg",
+   "countries": [
+    "mg"
+   ],
+   "symbol": "MGA",
+   "narrow": "Ar",
+   "names": {
+    "en": "Malagasy Ariary",
+    "de": "Madagaskar-Ariary",
+    "pl": "ariary malgaski",
+    "ru": "малагасийский ариари",
+    "th": "อาเรียรีมาลากาซี",
+    "zh": "马达加斯加阿里亚里"
+   }
+  },
+  {
+   "code": "mkd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mk",
+   "countries": [
+    "mk"
+   ],
+   "symbol": "MKD",
+   "narrow": "MKD",
+   "names": {
+    "en": "Macedonian Denar",
+    "de": "Mazedonischer Denar",
+    "pl": "denar macedoński",
+    "ru": "македонский денар",
+    "th": "ดีนาร์มาซิโดเนีย",
+    "zh": "马其顿第纳尔"
+   }
+  },
+  {
+   "code": "mmk",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "mm",
+   "countries": [
+    "mm"
+   ],
+   "symbol": "MMK",
+   "narrow": "K",
+   "names": {
+    "en": "Myanmar Kyat",
+    "de": "Myanmarischer Kyat",
+    "pl": "kiat birmański",
+    "ru": "мьянманский кьят",
+    "th": "จ๊าตพม่า",
+    "zh": "缅甸元"
+   }
+  },
+  {
+   "code": "mnt",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mn",
+   "countries": [
+    "mn"
+   ],
+   "symbol": "MNT",
+   "narrow": "₮",
+   "names": {
+    "en": "Mongolian Tugrik",
+    "de": "Mongolischer Tögrög",
+    "pl": "tugrik mongolski",
+    "ru": "монгольский тугрик",
+    "th": "ทูกริกมองโกเลีย",
+    "zh": "蒙古图格里克"
+   }
+  },
+  {
+   "code": "mop",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mo",
+   "countries": [
+    "mo"
+   ],
+   "symbol": "MOP",
+   "narrow": "MOP",
+   "names": {
+    "en": "Macanese Pataca",
+    "de": "Macao-Pataca",
+    "pl": "pataca Makau",
+    "ru": "патака Макао",
+    "th": "ปาตากามาเก๊า",
+    "zh": "澳门币"
+   }
+  },
+  {
+   "code": "mru",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mr",
+   "countries": [
+    "mr"
+   ],
+   "symbol": "MRU",
+   "narrow": "MRU",
+   "names": {
+    "en": "Mauritanian Ouguiya",
+    "de": "Mauretanischer Ouguiya",
+    "pl": "ugija mauretańska",
+    "ru": "мавританская угия",
+    "th": "อูกียามอริเตเนีย",
+    "zh": "毛里塔尼亚乌吉亚"
+   }
+  },
+  {
+   "code": "mur",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mu",
+   "countries": [
+    "mu"
+   ],
+   "symbol": "MUR",
+   "narrow": "Rs",
+   "names": {
+    "en": "Mauritian Rupee",
+    "de": "Mauritius-Rupie",
+    "pl": "rupia maurytyjska",
+    "ru": "маврикийская рупия",
+    "th": "รูปีมอริเชียส",
+    "zh": "毛里求斯卢比"
+   }
+  },
+  {
+   "code": "mvr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mv",
+   "countries": [
+    "mv"
+   ],
+   "symbol": "MVR",
+   "narrow": "MVR",
+   "names": {
+    "en": "Maldivian Rufiyaa",
+    "de": "Malediven-Rufiyaa",
+    "pl": "rupia malediwska",
+    "ru": "мальдивская руфия",
+    "th": "รูฟิยามัลดีฟส์",
+    "zh": "马尔代夫卢菲亚"
+   }
+  },
+  {
+   "code": "mwk",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mw",
+   "countries": [
+    "mw"
+   ],
+   "symbol": "MWK",
+   "narrow": "MWK",
+   "names": {
+    "en": "Malawian Kwacha",
+    "de": "Malawi-Kwacha",
+    "pl": "kwacha malawijska",
+    "ru": "малавийская квача",
+    "th": "ควาชามาลาวี",
+    "zh": "马拉维克瓦查"
+   }
+  },
+  {
+   "code": "mxn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mx",
+   "countries": [
+    "mx"
+   ],
+   "symbol": "MX$",
+   "narrow": "$",
+   "names": {
+    "en": "Mexican Peso",
+    "de": "Mexikanischer Peso",
+    "pl": "peso meksykańskie",
+    "ru": "мексиканский песо",
+    "th": "เปโซเม็กซิโก",
+    "zh": "墨西哥比索"
+   },
+   "popular": 15
+  },
+  {
+   "code": "myr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "my",
+   "countries": [
+    "my"
+   ],
+   "symbol": "MYR",
+   "narrow": "RM",
+   "names": {
+    "en": "Malaysian Ringgit",
+    "de": "Malaysischer Ringgit",
+    "pl": "ringgit malezyjski",
+    "ru": "малайзийский ринггит",
+    "th": "ริงกิตมาเลเซีย",
+    "zh": "马来西亚林吉特"
+   }
+  },
+  {
+   "code": "mzn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "mz",
+   "countries": [
+    "mz"
+   ],
+   "symbol": "MZN",
+   "narrow": "MZN",
+   "names": {
+    "en": "Mozambican Metical",
+    "de": "Mosambikanischer Metical",
+    "pl": "metical mozambicki",
+    "ru": "мозамбикский метикал",
+    "th": "เมติคัลโมซัมบิก",
+    "zh": "莫桑比克美提卡"
+   }
+  },
+  {
+   "code": "nad",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "na",
+   "countries": [
+    "na"
+   ],
+   "symbol": "NAD",
+   "narrow": "$",
+   "names": {
+    "en": "Namibian Dollar",
+    "de": "Namibia-Dollar",
+    "pl": "dolar namibijski",
+    "ru": "доллар Намибии",
+    "th": "ดอลลาร์นามิเบีย",
+    "zh": "纳米比亚元"
+   }
+  },
+  {
+   "code": "ngn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ng",
+   "countries": [
+    "ng"
+   ],
+   "symbol": "NGN",
+   "narrow": "₦",
+   "names": {
+    "en": "Nigerian Naira",
+    "de": "Nigerianischer Naira",
+    "pl": "naira nigeryjska",
+    "ru": "нигерийская найра",
+    "th": "ไนราไนจีเรีย",
+    "zh": "尼日利亚奈拉"
+   }
+  },
+  {
+   "code": "nio",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ni",
+   "countries": [
+    "ni"
+   ],
+   "symbol": "NIO",
+   "narrow": "C$",
+   "names": {
+    "en": "Nicaraguan Córdoba",
+    "de": "Nicaragua-Córdoba",
+    "pl": "cordoba nikaraguańska",
+    "ru": "никарагуанская кордоба",
+    "th": "กอร์โดบานิการากัว",
+    "zh": "尼加拉瓜科多巴"
+   }
+  },
+  {
+   "code": "nok",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "no",
+   "countries": [
+    "bv",
+    "no",
+    "sj"
+   ],
+   "symbol": "NOK",
+   "narrow": "kr",
+   "names": {
+    "en": "Norwegian Krone",
+    "de": "Norwegische Krone",
+    "pl": "korona norweska",
+    "ru": "норвежская крона",
+    "th": "โครนนอร์เวย์",
+    "zh": "挪威克朗"
+   }
+  },
+  {
+   "code": "npr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "np",
+   "countries": [
+    "np"
+   ],
+   "symbol": "NPR",
+   "narrow": "Rs",
+   "names": {
+    "en": "Nepalese Rupee",
+    "de": "Nepalesische Rupie",
+    "pl": "rupia nepalska",
+    "ru": "непальская рупия",
+    "th": "รูปีเนปาล",
+    "zh": "尼泊尔卢比"
+   }
+  },
+  {
+   "code": "nzd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "nz",
+   "countries": [
+    "ck",
+    "nu",
+    "nz",
+    "pn",
+    "tk"
+   ],
+   "symbol": "NZ$",
+   "narrow": "$",
+   "names": {
+    "en": "New Zealand Dollar",
+    "de": "Neuseeland-Dollar",
+    "pl": "dolar nowozelandzki",
+    "ru": "новозеландский доллар",
+    "th": "ดอลลาร์นิวซีแลนด์",
+    "zh": "新西兰元"
+   }
+  },
+  {
+   "code": "omr",
+   "kind": "fiat",
+   "digits": 3,
+   "flag": "om",
+   "countries": [
+    "om"
+   ],
+   "symbol": "OMR",
+   "narrow": "OMR",
+   "names": {
+    "en": "Omani Rial",
+    "de": "Omanischer Rial",
+    "pl": "rial omański",
+    "ru": "оманский риал",
+    "th": "เรียลโอมาน",
+    "zh": "阿曼里亚尔"
+   }
+  },
+  {
+   "code": "pab",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "pa",
+   "countries": [
+    "pa"
+   ],
+   "symbol": "PAB",
+   "narrow": "PAB",
+   "names": {
+    "en": "Panamanian Balboa",
+    "de": "Panamaischer Balboa",
+    "pl": "balboa panamski",
+    "ru": "панамский бальбоа",
+    "th": "บัลบัวปานามา",
+    "zh": "巴拿马巴波亚"
+   }
+  },
+  {
+   "code": "pen",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "pe",
+   "countries": [
+    "pe"
+   ],
+   "symbol": "PEN",
+   "narrow": "PEN",
+   "names": {
+    "en": "Peruvian Sol",
+    "de": "Peruanischer Sol",
+    "pl": "sol peruwiański",
+    "ru": "перуанский соль",
+    "th": "ซอลเปรู",
+    "zh": "秘鲁索尔"
+   }
+  },
+  {
+   "code": "pgk",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "pg",
+   "countries": [
+    "pg"
+   ],
+   "symbol": "PGK",
+   "narrow": "PGK",
+   "names": {
+    "en": "Papua New Guinean Kina",
+    "de": "Papua-neuguineischer Kina",
+    "pl": "kina papuańska",
+    "ru": "кина Папуа – Новой Гвинеи",
+    "th": "กีนาปาปัวนิวกินี",
+    "zh": "巴布亚新几内亚基那"
+   }
+  },
+  {
+   "code": "php",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ph",
+   "countries": [
+    "ph"
+   ],
+   "symbol": "₱",
+   "narrow": "₱",
+   "names": {
+    "en": "Philippine Peso",
+    "de": "Philippinischer Peso",
+    "pl": "peso filipińskie",
+    "ru": "филиппинский песо",
+    "th": "เปโซฟิลิปปินส์",
+    "zh": "菲律宾比索"
+   }
+  },
+  {
+   "code": "pkr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "pk",
+   "countries": [
+    "pk"
+   ],
+   "symbol": "PKR",
+   "narrow": "Rs",
+   "names": {
+    "en": "Pakistani Rupee",
+    "de": "Pakistanische Rupie",
+    "pl": "rupia pakistańska",
+    "ru": "пакистанская рупия",
+    "th": "รูปีปากีสถาน",
+    "zh": "巴基斯坦卢比"
+   }
+  },
+  {
+   "code": "pln",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "pl",
+   "countries": [
+    "pl"
+   ],
+   "symbol": "PLN",
+   "narrow": "zł",
+   "names": {
+    "en": "Polish Zloty",
+    "de": "Polnischer Złoty",
+    "pl": "złoty polski",
+    "ru": "польский злотый",
+    "th": "ซลอตีโปแลนด์",
+    "zh": "波兰兹罗提"
+   },
+   "popular": 12
+  },
+  {
+   "code": "pyg",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "py",
+   "countries": [
+    "py"
+   ],
+   "symbol": "PYG",
+   "narrow": "₲",
+   "names": {
+    "en": "Paraguayan Guarani",
+    "de": "Paraguayischer Guaraní",
+    "pl": "guarani paragwajskie",
+    "ru": "парагвайский гуарани",
+    "th": "กวารานีปารากวัย",
+    "zh": "巴拉圭瓜拉尼"
+   }
+  },
+  {
+   "code": "qar",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "qa",
+   "countries": [
+    "qa"
+   ],
+   "symbol": "QAR",
+   "narrow": "QAR",
+   "names": {
+    "en": "Qatari Riyal",
+    "de": "Katar-Riyal",
+    "pl": "rial katarski",
+    "ru": "катарский риал",
+    "th": "เรียลกาตาร์",
+    "zh": "卡塔尔里亚尔"
+   }
+  },
+  {
+   "code": "ron",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ro",
+   "countries": [
+    "ro"
+   ],
+   "symbol": "RON",
+   "narrow": "lei",
+   "names": {
+    "en": "Romanian Leu",
+    "de": "Rumänischer Leu",
+    "pl": "lej rumuński",
+    "ru": "румынский лей",
+    "th": "ลิวโรมาเนีย",
+    "zh": "罗马尼亚列伊"
+   }
+  },
+  {
+   "code": "rsd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "rs",
+   "countries": [
+    "rs"
+   ],
+   "symbol": "RSD",
+   "narrow": "RSD",
+   "names": {
+    "en": "Serbian Dinar",
+    "de": "Serbischer Dinar",
+    "pl": "dinar serbski",
+    "ru": "сербский динар",
+    "th": "ดีนาร์เซอร์เบีย",
+    "zh": "塞尔维亚第纳尔"
+   }
+  },
+  {
+   "code": "rub",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ru",
+   "countries": [
+    "ru"
+   ],
+   "symbol": "RUB",
+   "narrow": "₽",
+   "names": {
+    "en": "Russian Ruble",
+    "de": "Russischer Rubel",
+    "pl": "rubel rosyjski",
+    "ru": "российский рубль",
+    "th": "รูเบิลรัสเซีย",
+    "zh": "俄罗斯卢布"
+   },
+   "popular": 14
+  },
+  {
+   "code": "rwf",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "rw",
+   "countries": [
+    "rw"
+   ],
+   "symbol": "RWF",
+   "narrow": "RF",
+   "names": {
+    "en": "Rwandan Franc",
+    "de": "Ruanda-Franc",
+    "pl": "frank ruandyjski",
+    "ru": "франк Руанды",
+    "th": "ฟรังก์รวันดา",
+    "zh": "卢旺达法郎"
+   }
+  },
+  {
+   "code": "sar",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sa",
+   "countries": [
+    "sa"
+   ],
+   "symbol": "SAR",
+   "narrow": "SAR",
+   "names": {
+    "en": "Saudi Riyal",
+    "de": "Saudi-Rial",
+    "pl": "rial saudyjski",
+    "ru": "саудовский риял",
+    "th": "ริยัลซาอุดีอาระเบีย",
+    "zh": "沙特里亚尔"
+   }
+  },
+  {
+   "code": "sbd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sb",
+   "countries": [
+    "sb"
+   ],
+   "symbol": "SBD",
+   "narrow": "$",
+   "names": {
+    "en": "Solomon Islands Dollar",
+    "de": "Salomonen-Dollar",
+    "pl": "dolar Wysp Salomona",
+    "ru": "доллар Соломоновых Островов",
+    "th": "ดอลลาร์หมู่เกาะโซโลมอน",
+    "zh": "所罗门群岛元"
+   }
+  },
+  {
+   "code": "scr",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sc",
+   "countries": [
+    "sc"
+   ],
+   "symbol": "SCR",
+   "narrow": "SCR",
+   "names": {
+    "en": "Seychellois Rupee",
+    "de": "Seychellen-Rupie",
+    "pl": "rupia seszelska",
+    "ru": "сейшельская рупия",
+    "th": "รูปีเซเชลส์",
+    "zh": "塞舌尔卢比"
+   }
+  },
+  {
+   "code": "sdg",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sd",
+   "countries": [
+    "sd"
+   ],
+   "symbol": "SDG",
+   "narrow": "SDG",
+   "names": {
+    "en": "Sudanese Pound",
+    "de": "Sudanesisches Pfund",
+    "pl": "funt sudański",
+    "ru": "суданский фунт",
+    "th": "ปอนด์ซูดาน",
+    "zh": "苏丹镑"
+   }
+  },
+  {
+   "code": "sek",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "se",
+   "countries": [
+    "se"
+   ],
+   "symbol": "SEK",
+   "narrow": "kr",
+   "names": {
+    "en": "Swedish Krona",
+    "de": "Schwedische Krone",
+    "pl": "korona szwedzka",
+    "ru": "шведская крона",
+    "th": "โครนาสวีเดน",
+    "zh": "瑞典克朗"
+   }
+  },
+  {
+   "code": "sgd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sg",
+   "countries": [
+    "sg"
+   ],
+   "symbol": "SGD",
+   "narrow": "$",
+   "names": {
+    "en": "Singapore Dollar",
+    "de": "Singapur-Dollar",
+    "pl": "dolar singapurski",
+    "ru": "сингапурский доллар",
+    "th": "ดอลลาร์สิงคโปร์",
+    "zh": "新加坡元"
+   },
+   "popular": 19
+  },
+  {
+   "code": "shp",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sh",
+   "countries": [
+    "ac",
+    "sh"
+   ],
+   "symbol": "SHP",
+   "narrow": "£",
+   "names": {
+    "en": "St. Helena Pound",
+    "de": "St.-Helena-Pfund",
+    "pl": "funt Świętej Heleny",
+    "ru": "фунт острова Святой Елены",
+    "th": "ปอนด์เซนต์เฮเลนา",
+    "zh": "圣赫勒拿群岛磅"
+   }
+  },
+  {
+   "code": "sle",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sl",
+   "countries": [
+    "sl"
+   ],
+   "symbol": "SLE",
+   "narrow": "SLE",
+   "names": {
+    "en": "Sierra Leonean Leone",
+    "de": "Sierra-leonischer Leone",
+    "pl": "leone sierraleoński",
+    "ru": "леоне",
+    "th": "ลีโอนเซียร์ราลีโอน",
+    "zh": "塞拉利昂新利昂"
+   }
+  },
+  {
+   "code": "sol",
+   "kind": "crypto",
+   "digits": 6,
+   "symbol": "SOL",
+   "narrow": "SOL",
+   "flag": "crypto-sol",
+   "names": {
+    "en": "Solana",
+    "de": "Solana",
+    "pl": "Solana",
+    "ru": "Солана",
+    "th": "โซลานา",
+    "zh": "Solana"
+   }
+  },
+  {
+   "code": "sos",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "so",
+   "countries": [
+    "so"
+   ],
+   "symbol": "SOS",
+   "narrow": "SOS",
+   "names": {
+    "en": "Somali Shilling",
+    "de": "Somalia-Schilling",
+    "pl": "szyling somalijski",
+    "ru": "сомалийский шиллинг",
+    "th": "ชิลลิงโซมาเลีย",
+    "zh": "索马里先令"
+   }
+  },
+  {
+   "code": "srd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sr",
+   "countries": [
+    "sr"
+   ],
+   "symbol": "SRD",
+   "narrow": "$",
+   "names": {
+    "en": "Surinamese Dollar",
+    "de": "Suriname-Dollar",
+    "pl": "dolar surinamski",
+    "ru": "суринамский доллар",
+    "th": "ดอลลาร์ซูรินาเม",
+    "zh": "苏里南元"
+   }
+  },
+  {
+   "code": "ssp",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ss",
+   "countries": [
+    "ss"
+   ],
+   "symbol": "SSP",
+   "narrow": "£",
+   "names": {
+    "en": "South Sudanese Pound",
+    "de": "Südsudanesisches Pfund",
+    "pl": "funt południowosudański",
+    "ru": "южносуданский фунт",
+    "th": "ปอนด์ซูดานใต้",
+    "zh": "南苏丹镑"
+   }
+  },
+  {
+   "code": "stn",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "st",
+   "countries": [
+    "st"
+   ],
+   "symbol": "STN",
+   "narrow": "Db",
+   "names": {
+    "en": "São Tomé & Príncipe Dobra",
+    "de": "São-toméischer Dobra",
+    "pl": "dobra Wysp Świętego Tomasza i Książęcej",
+    "ru": "добра Сан-Томе и Принсипи",
+    "th": "ดอบราเซาตูเมและปรินซิปี",
+    "zh": "圣多美和普林西比多布拉"
+   }
+  },
+  {
+   "code": "svc",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sv",
+   "countries": [],
+   "symbol": "SVC",
+   "narrow": "SVC",
+   "names": {
+    "en": "Salvadoran Colón",
+    "de": "El Salvador Colon",
+    "pl": "colon salwadorski",
+    "ru": "Сальвадорский колон",
+    "th": "โคลอนเอลซัลวาดอร์",
+    "zh": "萨尔瓦多科朗"
+   }
+  },
+  {
+   "code": "syp",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "sy",
+   "countries": [
+    "sy"
+   ],
+   "symbol": "SYP",
+   "narrow": "£",
+   "names": {
+    "en": "Syrian Pound",
+    "de": "Syrisches Pfund",
+    "pl": "funt syryjski",
+    "ru": "сирийский фунт",
+    "th": "ปอนด์ซีเรีย",
+    "zh": "叙利亚镑"
+   }
+  },
+  {
+   "code": "szl",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "sz",
+   "countries": [
+    "sz"
+   ],
+   "symbol": "SZL",
+   "narrow": "SZL",
+   "names": {
+    "en": "Swazi Lilangeni",
+    "de": "Swasiländischer Lilangeni",
+    "pl": "lilangeni Suazi",
+    "ru": "свазилендский лилангени",
+    "th": "ลิลันเจนีสวาซิ",
+    "zh": "斯威士兰里兰吉尼"
+   }
+  },
+  {
+   "code": "thb",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "th",
+   "countries": [
+    "th"
+   ],
+   "symbol": "THB",
+   "narrow": "฿",
+   "names": {
+    "en": "Thai Baht",
+    "de": "Thailändischer Baht",
+    "pl": "baht tajski",
+    "ru": "таиландский бат",
+    "th": "บาท",
+    "zh": "泰铢"
+   },
+   "popular": 17
+  },
+  {
+   "code": "tjs",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "tj",
+   "countries": [
+    "tj"
+   ],
+   "symbol": "TJS",
+   "narrow": "TJS",
+   "names": {
+    "en": "Tajikistani Somoni",
+    "de": "Tadschikistan-Somoni",
+    "pl": "somoni tadżyckie",
+    "ru": "таджикский сомони",
+    "th": "โซโมนิทาจิกิสถาน",
+    "zh": "塔吉克斯坦索莫尼"
+   }
+  },
+  {
+   "code": "tmt",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "tm",
+   "countries": [
+    "tm"
+   ],
+   "symbol": "TMT",
+   "narrow": "TMT",
+   "names": {
+    "en": "Turkmenistani Manat",
+    "de": "Turkmenistan-Manat",
+    "pl": "manat turkmeński",
+    "ru": "новый туркменский манат",
+    "th": "มานัตเติร์กเมนิสถาน",
+    "zh": "土库曼斯坦马纳特"
+   }
+  },
+  {
+   "code": "tnd",
+   "kind": "fiat",
+   "digits": 3,
+   "flag": "tn",
+   "countries": [
+    "tn"
+   ],
+   "symbol": "TND",
+   "narrow": "TND",
+   "names": {
+    "en": "Tunisian Dinar",
+    "de": "Tunesischer Dinar",
+    "pl": "dinar tunezyjski",
+    "ru": "тунисский динар",
+    "th": "ดีนาร์ตูนิเซีย",
+    "zh": "突尼斯第纳尔"
+   }
+  },
+  {
+   "code": "top",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "to",
+   "countries": [
+    "to"
+   ],
+   "symbol": "TOP",
+   "narrow": "T$",
+   "names": {
+    "en": "Tongan Paʻanga",
+    "de": "Tongaischer Paʻanga",
+    "pl": "pa’anga tongijska",
+    "ru": "тонганская паанга",
+    "th": "พาแองกาตองกา",
+    "zh": "汤加潘加"
+   }
+  },
+  {
+   "code": "try",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "tr",
+   "countries": [
+    "tr"
+   ],
+   "symbol": "TRY",
+   "narrow": "₺",
+   "names": {
+    "en": "Turkish Lira",
+    "de": "Türkische Lira",
+    "pl": "lira turecka",
+    "ru": "турецкая лира",
+    "th": "ลีราตุรกี",
+    "zh": "土耳其里拉"
+   },
+   "popular": 13
+  },
+  {
+   "code": "ttd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "tt",
+   "countries": [
+    "tt"
+   ],
+   "symbol": "TTD",
+   "narrow": "$",
+   "names": {
+    "en": "Trinidad & Tobago Dollar",
+    "de": "Trinidad-und-Tobago-Dollar",
+    "pl": "dolar trynidadzki",
+    "ru": "доллар Тринидада и Тобаго",
+    "th": "ดอลลาร์ตรินิแดดและโตเบโก",
+    "zh": "特立尼达和多巴哥元"
+   }
+  },
+  {
+   "code": "twd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "tw",
+   "countries": [
+    "tw"
+   ],
+   "symbol": "NT$",
+   "narrow": "$",
+   "names": {
+    "en": "New Taiwan Dollar",
+    "de": "Neuer Taiwan-Dollar",
+    "pl": "nowy dolar tajwański",
+    "ru": "новый тайваньский доллар",
+    "th": "ดอลลาร์ไต้หวันใหม่",
+    "zh": "新台币"
+   }
+  },
+  {
+   "code": "tzs",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "tz",
+   "countries": [
+    "tz"
+   ],
+   "symbol": "TZS",
+   "narrow": "TZS",
+   "names": {
+    "en": "Tanzanian Shilling",
+    "de": "Tansania-Schilling",
+    "pl": "szyling tanzański",
+    "ru": "танзанийский шиллинг",
+    "th": "ชิลลิงแทนซาเนีย",
+    "zh": "坦桑尼亚先令"
+   }
+  },
+  {
+   "code": "uah",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ua",
+   "countries": [
+    "ua"
+   ],
+   "symbol": "UAH",
+   "narrow": "₴",
+   "names": {
+    "en": "Ukrainian Hryvnia",
+    "de": "Ukrainische Hrywnja",
+    "pl": "hrywna ukraińska",
+    "ru": "украинская гривна",
+    "th": "ฮรีฟเนียยูเครน",
+    "zh": "乌克兰格里夫纳"
+   }
+  },
+  {
+   "code": "ugx",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "ug",
+   "countries": [
+    "ug"
+   ],
+   "symbol": "UGX",
+   "narrow": "UGX",
+   "names": {
+    "en": "Ugandan Shilling",
+    "de": "Uganda-Schilling",
+    "pl": "szyling ugandyjski",
+    "ru": "угандийский шиллинг",
+    "th": "ชิลลิงยูกันดา",
+    "zh": "乌干达先令"
+   }
+  },
+  {
+   "code": "usd",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "us",
+   "countries": [
+    "as",
+    "bq",
+    "dg",
+    "ec",
+    "fm",
+    "gu",
+    "ht",
+    "io",
+    "mh",
+    "mp",
+    "pa",
+    "pr",
+    "pw",
+    "sv",
+    "tc",
+    "tl",
+    "um",
+    "us",
+    "vg",
+    "vi",
+    "zw"
+   ],
+   "symbol": "$",
+   "narrow": "$",
+   "names": {
+    "en": "US Dollar",
+    "de": "US-Dollar",
+    "pl": "dolar amerykański",
+    "ru": "доллар США",
+    "th": "ดอลลาร์สหรัฐ",
+    "zh": "美元"
+   },
+   "popular": 1
+  },
+  {
+   "code": "usdc",
+   "kind": "crypto",
+   "digits": 2,
+   "symbol": "USDC",
+   "narrow": "USDC",
+   "flag": "crypto-usdc",
+   "names": {
+    "en": "USD Coin",
+    "de": "USD Coin",
+    "pl": "USD Coin",
+    "ru": "USD Coin",
+    "th": "USD Coin",
+    "zh": "USD Coin"
+   }
+  },
+  {
+   "code": "usdt",
+   "kind": "crypto",
+   "digits": 2,
+   "symbol": "₮",
+   "narrow": "₮",
+   "flag": "crypto-usdt",
+   "names": {
+    "en": "Tether",
+    "de": "Tether",
+    "pl": "Tether",
+    "ru": "Tether",
+    "th": "Tether",
+    "zh": "泰达币"
+   },
+   "popular": 24
+  },
+  {
+   "code": "uyu",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "uy",
+   "countries": [
+    "uy"
+   ],
+   "symbol": "UYU",
+   "narrow": "$",
+   "names": {
+    "en": "Uruguayan Peso",
+    "de": "Uruguayischer Peso",
+    "pl": "peso urugwajskie",
+    "ru": "уругвайский песо",
+    "th": "เปโซอุรุกวัย",
+    "zh": "乌拉圭比索"
+   }
+  },
+  {
+   "code": "uzs",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "uz",
+   "countries": [
+    "uz"
+   ],
+   "symbol": "UZS",
+   "narrow": "UZS",
+   "names": {
+    "en": "Uzbekistani Som",
+    "de": "Usbekistan-Sum",
+    "pl": "som uzbecki",
+    "ru": "узбекский сум",
+    "th": "ซอมอุซเบกิสถาน",
+    "zh": "乌兹别克斯坦苏姆"
+   }
+  },
+  {
+   "code": "ved",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ve",
+   "countries": [],
+   "symbol": "VED",
+   "narrow": "VED",
+   "names": {
+    "en": "Bolívar Soberano",
+    "de": "Bolívar Soberano",
+    "pl": "Bolívar Soberano",
+    "ru": "Bolívar Soberano",
+    "th": "Bolívar Soberano",
+    "zh": "委内瑞拉主权币"
+   }
+  },
+  {
+   "code": "ves",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ve",
+   "countries": [
+    "ve"
+   ],
+   "symbol": "VES",
+   "narrow": "VES",
+   "names": {
+    "en": "Venezuelan Bolívar",
+    "de": "Venezolanischer Bolívar",
+    "pl": "boliwar wenezuelski",
+    "ru": "венесуэльский боливар",
+    "th": "โบลีวาร์เวเนซุเอลา",
+    "zh": "委内瑞拉玻利瓦尔"
+   }
+  },
+  {
+   "code": "vnd",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "vn",
+   "countries": [
+    "vn"
+   ],
+   "symbol": "₫",
+   "narrow": "₫",
+   "names": {
+    "en": "Vietnamese Dong",
+    "de": "Vietnamesischer Dong",
+    "pl": "dong wietnamski",
+    "ru": "вьетнамский донг",
+    "th": "ดองเวียดนาม",
+    "zh": "越南盾"
+   }
+  },
+  {
+   "code": "vuv",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "vu",
+   "countries": [
+    "vu"
+   ],
+   "symbol": "VUV",
+   "narrow": "VUV",
+   "names": {
+    "en": "Vanuatu Vatu",
+    "de": "Vanuatu-Vatu",
+    "pl": "vatu wanuackie",
+    "ru": "вату Вануату",
+    "th": "วาตูวานูอาตู",
+    "zh": "瓦努阿图瓦图"
+   }
+  },
+  {
+   "code": "wst",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "ws",
+   "countries": [
+    "ws"
+   ],
+   "symbol": "WST",
+   "narrow": "WST",
+   "names": {
+    "en": "Samoan Tala",
+    "de": "Samoanischer Tala",
+    "pl": "tala samoańskie",
+    "ru": "самоанская тала",
+    "th": "ทาลาซามัว",
+    "zh": "萨摩亚塔拉"
+   }
+  },
+  {
+   "code": "xaf",
+   "kind": "fiat",
+   "digits": 0,
+   "countries": [
+    "cf",
+    "cg",
+    "cm",
+    "ga",
+    "gq",
+    "td"
+   ],
+   "symbol": "FCFA",
+   "narrow": "FCFA",
+   "names": {
+    "en": "Central African CFA Franc",
+    "de": "CFA-Franc (BEAC)",
+    "pl": "frank CFA BEAC",
+    "ru": "франк КФА BEAC",
+    "th": "ฟรังก์ซีเอฟเอแอฟริกาตะวันตก",
+    "zh": "中非法郎"
+   }
+  },
+  {
+   "code": "xag",
+   "kind": "metal",
+   "digits": 6,
+   "symbol": "XAG",
+   "narrow": "XAG",
+   "names": {
+    "en": "Silver",
+    "de": "Unze Silber",
+    "pl": "srebro",
+    "ru": "Серебро",
+    "th": "เงิน",
+    "zh": "银"
+   }
+  },
+  {
+   "code": "xau",
+   "kind": "metal",
+   "digits": 6,
+   "symbol": "XAU",
+   "narrow": "XAU",
+   "names": {
+    "en": "Gold",
+    "de": "Unze Gold",
+    "pl": "złoto",
+    "ru": "Золото",
+    "th": "ทอง",
+    "zh": "黄金"
+   }
+  },
+  {
+   "code": "xcd",
+   "kind": "fiat",
+   "digits": 2,
+   "countries": [
+    "ag",
+    "ai",
+    "dm",
+    "gd",
+    "kn",
+    "lc",
+    "ms",
+    "vc"
+   ],
+   "symbol": "EC$",
+   "narrow": "$",
+   "names": {
+    "en": "East Caribbean Dollar",
+    "de": "Ostkaribischer Dollar",
+    "pl": "dolar wschodniokaraibski",
+    "ru": "восточно-карибский доллар",
+    "th": "ดอลลาร์แคริบเบียนตะวันออก",
+    "zh": "东加勒比元"
+   }
+  },
+  {
+   "code": "xcg",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "cw",
+   "countries": [
+    "cw",
+    "sx"
+   ],
+   "symbol": "Cg.",
+   "narrow": "Cg.",
+   "names": {
+    "en": "Caribbean guilder",
+    "de": "Karibischer Gulden",
+    "pl": "gulden karaibski",
+    "ru": "карибский гульден",
+    "th": "กิลเดอร์แคริบเบียน",
+    "zh": "加勒比盾"
+   }
+  },
+  {
+   "code": "xdr",
+   "kind": "fiat",
+   "digits": 2,
+   "countries": [],
+   "symbol": "XDR",
+   "narrow": "XDR",
+   "names": {
+    "en": "Special Drawing Rights",
+    "de": "Sonderziehungsrechte",
+    "pl": "specjalne prawa ciągnienia",
+    "ru": "СДР (специальные права заимствования)",
+    "th": "สิทธิถอนเงินพิเศษ",
+    "zh": "特别提款权"
+   }
+  },
+  {
+   "code": "xmr",
+   "kind": "crypto",
+   "digits": 6,
+   "symbol": "ɱ",
+   "narrow": "ɱ",
+   "flag": "crypto-xmr",
+   "names": {
+    "en": "Monero",
+    "de": "Monero",
+    "pl": "Monero",
+    "ru": "Монеро",
+    "th": "โมเนโร",
+    "zh": "门罗币"
+   },
+   "popular": 22
+  },
+  {
+   "code": "xof",
+   "kind": "fiat",
+   "digits": 0,
+   "countries": [
+    "bf",
+    "bj",
+    "ci",
+    "gw",
+    "ml",
+    "ne",
+    "sn",
+    "tg"
+   ],
+   "symbol": "F CFA",
+   "narrow": "F CFA",
+   "names": {
+    "en": "West African CFA Franc",
+    "de": "CFA-Franc (BCEAO)",
+    "pl": "frank CFA",
+    "ru": "франк КФА ВСЕАО",
+    "th": "ฟรังก์เซฟาธนาคารกลางรัฐแอฟริกาตะวันตก",
+    "zh": "西非法郎"
+   }
+  },
+  {
+   "code": "xpf",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "pf",
+   "countries": [
+    "nc",
+    "pf",
+    "wf"
+   ],
+   "symbol": "CFPF",
+   "narrow": "CFPF",
+   "names": {
+    "en": "CFP Franc",
+    "de": "CFP-Franc",
+    "pl": "frank CFP",
+    "ru": "французский тихоокеанский франк",
+    "th": "ฟรังก์ซีเอฟพี",
+    "zh": "太平洋法郎"
+   }
+  },
+  {
+   "code": "yer",
+   "kind": "fiat",
+   "digits": 0,
+   "flag": "ye",
+   "countries": [
+    "ye"
+   ],
+   "symbol": "YER",
+   "narrow": "YER",
+   "names": {
+    "en": "Yemeni Rial",
+    "de": "Jemen-Rial",
+    "pl": "rial jemeński",
+    "ru": "йеменский риал",
+    "th": "เรียลเยเมน",
+    "zh": "也门里亚尔"
+   }
+  },
+  {
+   "code": "zar",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "za",
+   "countries": [
+    "ls",
+    "na",
+    "za"
+   ],
+   "symbol": "ZAR",
+   "narrow": "R",
+   "names": {
+    "en": "South African Rand",
+    "de": "Südafrikanischer Rand",
+    "pl": "rand południowoafrykański",
+    "ru": "южноафриканский рэнд",
+    "th": "แรนด์แอฟริกาใต้",
+    "zh": "南非兰特"
+   },
+   "popular": 20
+  },
+  {
+   "code": "zmw",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "zm",
+   "countries": [
+    "zm"
+   ],
+   "symbol": "ZMW",
+   "narrow": "ZK",
+   "names": {
+    "en": "Zambian Kwacha",
+    "de": "Kwacha",
+    "pl": "kwacha zambijska",
+    "ru": "замбийская квача",
+    "th": "ควาชาแซมเบีย",
+    "zh": "赞比亚克瓦查"
+   }
+  },
+  {
+   "code": "zwg",
+   "kind": "fiat",
+   "digits": 2,
+   "flag": "zw",
+   "countries": [
+    "zw"
+   ],
+   "symbol": "ZWG",
+   "narrow": "ZWG",
+   "names": {
+    "en": "Zimbabwean Gold",
+    "de": "Simbabwe-Gold",
+    "pl": "złoto Zimbabwe",
+    "ru": "зимбабвийский золотой",
+    "th": "ทองซิมบับเว",
+    "zh": "津巴布韦金元"
+   }
+  }
+ ]
+}

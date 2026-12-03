@@ -1,0 +1,7 @@
+# Order of the "popular" group in the app's currency picker (lower comes first).
+# Everything else is listed by name after it.
+rank = [
+  "USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD", "CHF", "INR", "BRL",
+  "KRW", "PLN", "TRY", "RUB", "MXN", "IDR", "THB", "HKD", "SGD", "ZAR",
+  "BTC", "XMR", "ETH", "USDT",
+]

@@ -1,0 +1,44 @@
+# Coins EPIC is priced in, and the metals. CLDR has no names for coins, so they are
+# curated here. `digits` is how many decimals the app shows.
+
+[crypto.BTC]
+digits = 8
+symbol = "₿"
+names = { en = "Bitcoin", de = "Bitcoin", pl = "Bitcoin", ru = "Биткоин", th = "บิตคอยน์", zh = "比特币" }
+
+[crypto.ETH]
+digits = 6
+symbol = "Ξ"
+names = { en = "Ether", de = "Ether", pl = "Ether", ru = "Эфир", th = "อีเธอร์", zh = "以太币" }
+
+[crypto.LTC]
+digits = 6
+symbol = "Ł"
+names = { en = "Litecoin", de = "Litecoin", pl = "Litecoin", ru = "Лайткоин", th = "ไลท์คอยน์", zh = "莱特币" }
+
+[crypto.SOL]
+digits = 6
+symbol = "SOL"
+names = { en = "Solana", de = "Solana", pl = "Solana", ru = "Солана", th = "โซลานา", zh = "Solana" }
+
+[crypto.XMR]
+digits = 6
+symbol = "ɱ"
+names = { en = "Monero", de = "Monero", pl = "Monero", ru = "Монеро", th = "โมเนโร", zh = "门罗币" }
+
+[crypto.USDT]
+digits = 2
+symbol = "₮"
+names = { en = "Tether", de = "Tether", pl = "Tether", ru = "Tether", th = "Tether", zh = "泰达币" }
+
+[crypto.USDC]
+digits = 2
+symbol = "USDC"
+names = { en = "USD Coin", de = "USD Coin", pl = "USD Coin", ru = "USD Coin", th = "USD Coin", zh = "USD Coin" }
+
+# Metals: one troy ounce.
+[metal.XAU]
+digits = 6
+
+[metal.XAG]
+digits = 6

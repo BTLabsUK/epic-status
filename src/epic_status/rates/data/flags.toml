@@ -1,0 +1,26 @@
+# Flag per currency (flag-icons code), for currencies used in more than one territory:
+# the issuing country. A currency used in exactly one territory gets that territory's
+# flag without an entry here. `none`: no flag (shared regional currencies, the SDR).
+# Metals and crypto never take a country flag.
+
+none = ["XOF", "XAF", "XCD", "XDR"]
+
+[flags]
+EUR = "eu"
+USD = "us"
+AUD = "au"
+CHF = "ch"
+DKK = "dk"
+GBP = "gb"
+ILS = "il"
+INR = "in"
+JOD = "jo"
+MAD = "ma"
+NOK = "no"
+NZD = "nz"
+SHP = "sh"
+SVC = "sv"
+VED = "ve"
+XCG = "cw"
+XPF = "pf"
+ZAR = "za"
