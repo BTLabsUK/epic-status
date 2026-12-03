@@ -157,9 +157,10 @@ def test_api_reference_renders() -> None:
                  "/api/v1/price/epic/{code}/history", "/api/v1/rates/latest", "/api/v1/rates/latest.json"):
         assert f"<code>{path}</code>" in html, path
     assert 'href="/api/v1/price/epic/eur"' in html
-    # The readable routes lead; the collector's files follow the general routes, each with
-    # a link to the plain-JSON route carrying the same figures.
-    assert html.index('id="rates"') < html.index("<h2>Routes</h2>") < html.index('id="rates-files"')
+    # The status routes lead; the rates routes follow, and inside them the collector's files
+    # come last, each with a link to the plain-JSON route carrying the same figures.
+    assert html.index("<h2>Routes</h2>") < html.index('id="rates"') < html.index('id="rates-files"')
+    assert html.index('id="rates-files"') < html.index("<h2>Caching</h2>")
     assert '<a href="/api/v1/rates/latest"><code>/api/v1/rates/latest</code></a>' in html
 
 

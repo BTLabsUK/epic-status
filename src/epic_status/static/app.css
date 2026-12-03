@@ -795,6 +795,16 @@ main {
   font-size: 1.0625rem;
 }
 
+/* A second heading inside a group, e.g. the signed rates files under the rates routes. */
+.group-sub {
+  margin-top: var(--sp-24);
+}
+
+.group-head h3 {
+  font-size: 0.9375rem;
+  color: var(--ink-dim);
+}
+
 .group-count {
   margin-left: auto;
   font-family: var(--font-mono);

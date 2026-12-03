@@ -144,11 +144,11 @@ def test_the_api_page_names_signed_files(tmp_path: Path) -> None:
     write(tmp_path, Ed25519PrivateKey.generate())
     html = render_api(settings=Settings(db=tmp_path / "s.db", prober_id="t", targets_file=tmp_path / "t.toml",
                                         rates_dir=tmp_path))
-    assert "<h2>Signed files (for wallets)</h2>" in html and "base64-encoded" in html
+    assert "<h3>Signed files (for wallets)</h3>" in html and "base64-encoded" in html
     write(tmp_path / "plain")
     html = render_api(settings=Settings(db=tmp_path / "s.db", prober_id="t", targets_file=tmp_path / "t.toml",
                                         rates_dir=tmp_path / "plain"))
-    assert "<h2>Rates files</h2>" in html and "base64" not in html
+    assert "<h3>Rates files</h3>" in html and "base64" not in html
 
 
 def test_a_changed_file_is_read_again(files: query.Files, tmp_path: Path) -> None:

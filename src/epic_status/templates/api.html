@@ -53,17 +53,6 @@
   <h1>API</h1>
 </div>
 
-<!-- ------------------------------------------------------------------ rates -->
-<section class="group" id="rates">
-  <div class="group-head">
-    <h2>Rates</h2>
-    <span class="group-count">the EPIC price · plain JSON · no key</span>
-  </div>
-  <div class="routes">
-    {% for e in rates_endpoints %}{{ route(e) }}{% endfor %}
-  </div>
-</section>
-
 <!-- ------------------------------------------------------------------ routes -->
 <section class="group">
   <div class="group-head">
@@ -76,11 +65,19 @@
   </div>
 </section>
 
-<!-- ------------------------------------------------------------------ rates files -->
-<section class="group" id="rates-files">
+<!-- ------------------------------------------------------------------ rates -->
+<section class="group" id="rates">
   <div class="group-head">
-    <h2>{% if rates_signed %}Signed files (for wallets){% else %}Rates files{% endif %}</h2>
-    <span class="group-count">the source of the rates routes</span>
+    <h2>Rates</h2>
+    <span class="group-count">the EPIC price · plain JSON · no key</span>
+  </div>
+  <div class="routes">
+    {% for e in rates_endpoints %}{{ route(e) }}{% endfor %}
+  </div>
+
+  <div class="group-head group-sub" id="rates-files">
+    <h3>{% if rates_signed %}Signed files (for wallets){% else %}Rates files{% endif %}</h3>
+    <span class="group-count">the source of the routes above</span>
   </div>
   <p class="prose prose-tight">
     {% if rates_signed %}Each file is an Ed25519 signature envelope (DSSE) for wallets to verify: the figures are
