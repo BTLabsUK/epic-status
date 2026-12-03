@@ -172,6 +172,15 @@ distinguishable from a screenshot or a frozen tab. Everything else is a colour o
 transition at `--dur`, plus the quick check's result opening (rows `0fr → 1fr` and a fade,
 240ms). `prefers-reduced-motion` removes all of it.
 
+The Rates page has the one exception: a slowly turning globe of dots in the hero, with up
+to four labels at a time giving the price of 1 EPIC in a local currency. It is decoration
+over prices the page already lists, so it is built to cost little and to give way. It
+draws 30 frames a second on a 2D canvas, and nothing while it is paused, out of view or
+in a hidden tab. With `prefers-reduced-motion` it is a still frame with a play button.
+If its script, stylesheet or data are missing, or it fails three times running, it
+removes itself and the server-rendered list of prices stays in its place.
+`rates_globe_enabled` in the config leaves it out of the page.
+
 ## Touch
 
 Every control on the phone layout is at least 44px tall: the section tabs, the network

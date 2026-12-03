@@ -75,9 +75,12 @@ def asset_version() -> str:
     Cached for the life of the process, which is the life of a deployment — the files
     cannot change under a running service without a restart, and hashing them on every
     page render would be two file reads per request for an answer that never moves.
+
+    The Rates page's globe (globe.css, globe.js, globe.json) is hashed in for the same
+    reason: its script and its data file must come from the same deployment.
     """
     digest = hashlib.sha256()
-    for name in ("app.css", "app.js"):
+    for name in ("app.css", "app.js", "globe.css", "globe.js", "globe.json"):
         path = STATIC_DIR / name
         try:
             digest.update(path.read_bytes())

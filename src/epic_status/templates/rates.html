@@ -7,9 +7,18 @@
   and tests). Hero with the verdict and "1 EPIC in", the EPIC price with its chart and
   markets, the coins, the sources, every currency, and how to use the files.
   The CSP allows no inline style or script: the chart geometry is in attributes, and the
-  only script is the currency filter in app.js. The hero panel is the mount for the globe
-  (feat/rates-globe), which fills the `head` and `scripts` blocks.
+  only scripts are the currency filter in app.js and the globe.
+
+  The globe (static/globe.js) is decoration over prices the page already shows. Its mount
+  is the "1 EPIC in" panel of the hero: the script finds `data-rates-globe`, draws over
+  the list and keeps the list for screen readers. Without the script, or whenever it
+  gives up, the panel stays the list. `globe_enabled` (config: rates_globe_enabled) is its
+  off switch: off, the page carries no attribute, stylesheet or script for it.
 #}
+
+{% block head %}
+{%- if globe_enabled and r.available and r.world %}<link rel="stylesheet" href="/static/globe.css?v={{ asset_v }}" />{% endif %}
+{% endblock %}
 
 {% macro cell(c) -%}
 <li class="rt-cur" data-code="{{ c.key }}" data-rate="{{ c.rate }}"{% if c.flag %} data-flag="{{ c.flag }}"{% endif %}{% if c.symbol %} data-symbol="{{ c.symbol }}"{% endif %}{% if c.digits is not none %} data-digits="{{ c.digits }}"{% endif %} data-name="{{ c.search }}">
@@ -54,7 +63,7 @@
     <p class="hero-stamp rt-stamp"><span class="dot dot-{{ h.dot }}" aria-hidden="true"></span>Updated {{ h.age }}{% if h.as_of %}, <time datetime="{{ h.as_of.iso }}">{{ h.as_of.text }}</time>{% endif %}</p>
   </div>
   {% if r.world %}
-  <div class="qc rt-world" data-rates-globe>
+  <div class="qc rt-world"{% if globe_enabled %} data-rates-globe data-globe-src="/static/globe.json?v={{ asset_v }}"{% endif %}>
     <h2 class="qc-title" id="rt-world-title">1 EPIC in</h2>
     <ul class="rt-world-list" aria-labelledby="rt-world-title">
       {% for c in r.world %}{{ cell(c) }}{% endfor %}
@@ -199,4 +208,8 @@
   </ul>
   <p class="rt-credits-line"><span>Sources</span>{% for name, url, _ in r.credits %} <a href="{{ url }}" rel="noopener">{{ name }}</a>{% endfor %}</p>
 </section>
+{% endblock %}
+
+{% block scripts %}
+{%- if globe_enabled and r.available and r.world %}<script src="/static/globe.js?v={{ asset_v }}" defer></script>{% endif %}
 {% endblock %}

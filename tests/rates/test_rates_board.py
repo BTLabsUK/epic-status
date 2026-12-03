@@ -249,6 +249,25 @@ def test_rates_page_without_health(tmp_path: Path) -> None:
     assert "hero tone-info rt-hero" in html and "rt-chart" not in html
 
 
+async def test_rates_page_globe_and_its_switch(tmp_path: Path, runner: Runner, paths: collect.Paths,  # noqa: F811
+                                               mock: respx.MockRouter) -> None:  # noqa: F811
+    await runner()
+    now = NOW + timedelta(seconds=30)
+    on = render_rates(snapshot=None, settings=_settings(tmp_path, paths.out), now=now)
+    _csp_safe(on)
+    assert re.search(r'<div class="qc rt-world" data-rates-globe data-globe-src="/static/globe\.json\?v=\w+">', on)
+    assert re.search(r'<link rel="stylesheet" href="/static/globe\.css\?v=\w+" />', on)
+    assert re.search(r'<script src="/static/globe\.js\?v=\w+" defer></script>', on)
+
+    # Off: nothing of the globe is sent, and the list of prices it would draw over stays.
+    s = Settings(db=tmp_path / "s.db", prober_id="t", rates_dir=paths.out, rates_globe_enabled=False)
+    off = render_rates(snapshot=None, settings=s, now=now)
+    _csp_safe(off)
+    assert "globe" not in off
+    assert '<div class="qc rt-world">' in off and 'class="rt-world-list"' in off
+    assert off.count('class="rt-cur"') == on.count('class="rt-cur"')
+
+
 def test_page_with_a_chart_and_notes(tmp_path: Path) -> None:
     out = tmp_path / "out"
     h = health(fx={"date": "2026-12-02", "currencies": 160, "sources": {"frankfurter": 150, "nbp": 10},
