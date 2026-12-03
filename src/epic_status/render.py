@@ -1412,8 +1412,8 @@ def render_donate(
     inlined, so no cache can show the QR of an address that has since changed.
     """
     addresses = []
-    for entry in DONATE_ADDRESSES:
-        entry = {**entry, "qr_src": None}
+    for base in DONATE_ADDRESSES:
+        entry: dict[str, str | None] = {**base, "qr_src": None}
         if entry["qr"] == "epicbox" and epicbox_address:
             entry["value"] = epicbox_address
             if epicbox_qr_svg:
