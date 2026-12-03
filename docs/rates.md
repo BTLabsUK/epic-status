@@ -150,12 +150,6 @@ stored as a price or served.
   static `/api/v1/rates/`) and sends the alerts. It answers `200 ok`, or `503` with one line
   naming each problem: the EPIC price is stale, a source has failed for over an hour,
   `latest.json` or `health.json` is over 10 minutes old, or the rates directory is missing.
-  The thresholds are `[alarms]` in `config/rates.toml`. `Cache-Control: no-store`. The btmon
-  check to add:
-
-  ```toml
-  [[hosts.hostinger.ext]]
-  id = "rates"
-  kind = "https"
-  url = "https://status.btlabs.uk/rates/ok"
-  ```
+  The thresholds are `[alarms]` in `config/rates.toml`. `Cache-Control: no-store`. Point an external
+  HTTPS check of the host monitor at `https://status.btlabs.uk/rates/ok`; any answer other
+  than 2xx is an alarm.
