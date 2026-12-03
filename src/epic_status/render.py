@@ -43,6 +43,7 @@ from .models import (
 from .probes.pool import ADAPTERS
 from .quickcheck import QuickCheckResult
 from .rates import board as rates_board
+from .rates import config as rates_config
 from .score import version_behind
 from .signed_public import qr_svg
 from .site import Site
@@ -1569,9 +1570,17 @@ def render_rates(
     settings: Settings,
     chains: Sequence[Chain] = (),
     now: datetime | None = None,
+    range_: str | None = None,
 ) -> str:
-    """The Rates page (rates/board.py): the collector's price, sources and files."""
+    """The Rates page (rates/board.py): the collector's price, sources and files.
+
+    `range_` is the chart range from `?range=`. The rates config gives the exchanges' coin
+    lists; a config that cannot be read leaves the page up, without the venue denominators."""
     context = _base_context(snapshot, settings, chain=Chain.MAINNET, chains=chains, page="rates")
-    context["r"] = rates_board.view(settings.rates_dir, now or datetime.now(UTC))
+    try:
+        cfg: rates_config.RatesConfig | None = rates_config.load(settings.rates_config)
+    except (OSError, ValueError):
+        cfg = None
+    context["r"] = rates_board.view(settings.rates_dir, now or datetime.now(UTC), cfg, range_)
     context["rates_key_name"] = settings.site.rates.key_name
     return _environment().get_template("rates.html").render(**context)

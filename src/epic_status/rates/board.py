@@ -18,15 +18,15 @@ from __future__ import annotations
 
 import base64
 import json
+import math
+import re
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .config import Alarms
-
-CHART_W, CHART_H = 300.0, 90.0
+from .config import CRYPTO, Alarms, RatesConfig
 
 CREDITS: Sequence[tuple[str, str, str]] = (
     ("NonKYC", "https://nonkyc.io", "EPIC/USDT, EPIC/XMR and XMR/USDT markets"),
@@ -124,7 +124,53 @@ def check(out: Path, now: datetime, cfg: Alarms) -> str | None:
 
 # ---------------------------------------------------------------------------- page
 
+FLAG_DIR = Path(__file__).resolve().parents[1] / "static" / "flags"
+FRESH_S = 600
+CHART_W, CHART_H, CHART_PAD = 600.0, 160.0, 10.0
+
+#: Chart ranges: history series key, switch label, words for the caption and the label.
+RANGES: Sequence[tuple[str, str, str]] = (
+    ("1d", "1D", "24 hours"),
+    ("7d", "7D", "7 days"),
+    ("30d", "30D", "30 days"),
+    ("1y", "1Y", "1 year"),
+    ("all", "All", "all time"),
+)
+DEFAULT_RANGES = ("30d", "1y", "all")
+
+#: Why a market is left out of the price. A reason not in here shows as "No answer".
+REASONS: dict[str, str] = {
+    "inactive": "Market closed",
+    "crossed_book": "Order book crossed",
+    "spread": "Spread too wide",
+    "no_trade": "No recent trade",
+    "no_book": "No order book",
+    "xmr_leg_invalid": "XMR price missing",
+    "xmr_leg_off": "XMR price off",
+    "unknown_quote": "Unknown quote",
+    "volume": "Volume too low",
+    "split": "Price too far from the other",
+    "outlier": "Price too far from the others",
+}
+
+#: Source id: display name and what it gives. An unknown id shows its id and kind.
+SOURCES: dict[str, tuple[str, str]] = {
+    "nonkyc": ("NonKYC", "EPIC markets"),
+    "coinbase": ("Coinbase Exchange", "Coin prices"),
+    "kraken": ("Kraken", "Coin prices"),
+    "bitstamp": ("Bitstamp", "Coin prices"),
+    "coingecko": ("CoinGecko", "EPIC price check"),
+    "frankfurter": ("Frankfurter", "Fiat and metals"),
+    "ecb": ("European Central Bank", "Fiat check"),
+    "nbp": ("Narodowy Bank Polski", "Fiat check"),
+}
+
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_HTTP_RE = re.compile(r"HTTP \d{3}")
+
+
 def fmt_price(usd: float | None) -> str:
+    """USD prices of coins: whole dollars from $1,000."""
     if usd is None:
         return "–"
     if usd >= 1000:
@@ -134,6 +180,28 @@ def fmt_price(usd: float | None) -> str:
     return f"${usd:.4f}"
 
 
+def fmt_epic(usd: float | None) -> str:
+    """The EPIC price: four decimals below $100, so a move of a coin near one dollar shows."""
+    if usd is None:
+        return "–"
+    return f"${usd:,.2f}" if usd >= 100 else f"${usd:,.4f}"
+
+
+def fmt_value(x: float | None) -> str:
+    """1 EPIC in a currency or coin: five significant digits, at most eight decimals."""
+    if x is None or not math.isfinite(x):
+        return "–"
+    if x == 0:
+        return "0"
+    exp = math.floor(math.log10(abs(x)))
+    decimals = min(8, max(0, 4 - exp))
+    text = f"{x:,.{decimals}f}"
+    # Rounding can carry into a new digit (9.99996 gives 10.0000): one decimal fewer.
+    if decimals and abs(float(text.replace(",", ""))) >= 10.0 ** (exp + 1):
+        text = f"{x:,.{decimals - 1}f}"
+    return text
+
+
 def fmt_pct(x: float | None, digits: int = 1) -> str:
     return "–" if x is None else f"{x * 100:+.{digits}f}%"
 
@@ -141,7 +209,9 @@ def fmt_pct(x: float | None, digits: int = 1) -> str:
 def fmt_age(seconds: float | None) -> str:
     if seconds is None:
         return "never"
-    s = int(seconds)
+    s = max(0, int(seconds))
+    if s < 10:
+        return "now"
     if s < 120:
         return f"{s} s"
     if s < 7200:
@@ -151,91 +221,364 @@ def fmt_age(seconds: float | None) -> str:
     return f"{s // 86400} d"
 
 
-def chart(series: dict[str, Any] | None) -> dict[str, Any] | None:
-    """An SVG path for one history series ({start, step, v}), the geometry in attributes."""
+def ago(seconds: float | None) -> str:
+    """An age in a sentence: "4 min ago"; "now" and "never" stand alone."""
+    age = fmt_age(seconds)
+    return age if age in ("now", "never") else f"{age} ago"
+
+
+def fmt_date(d: datetime) -> str:
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def error_word(error: str | None) -> str:
+    """The collector's last error as a word for the page. The raw text never reaches it."""
+    e = (error or "").strip()
+    if e == "HTTP 429":
+        return "Rate limited"
+    if _HTTP_RE.fullmatch(e):
+        return e
+    if "Timeout" in e:
+        return "Timed out"
+    if e.startswith("parse:") or e == "answer too large":
+        return "Bad answer"
+    if e.endswith("Error"):
+        return "No connection"
+    return "No answer"
+
+
+@lru_cache(maxsize=1)
+def flag_files() -> frozenset[str]:
+    """The flag ids with a file, read once, so a currency without one gets a blank slot."""
+    try:
+        return frozenset(p.stem for p in FLAG_DIR.glob("*.svg"))
+    except OSError:
+        return frozenset()
+
+
+def _num(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
+def _time(value: Any, seconds: bool = False) -> dict[str, str] | None:
+    ts = _ts(value)
+    if ts is None:
+        return None
+    return {"iso": value, "text": ts.strftime("%H:%M:%S UTC" if seconds else "%H:%M UTC")}
+
+
+def _plural(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def usable(series: dict[str, Any] | None) -> bool:
+    """A range is offered when at least a third of its slots have a value."""
+    values = list((series or {}).get("v") or [])
+    have = sum(1 for v in values if _num(v) is not None)
+    return have >= 2 and have * 3 >= len(values)
+
+
+def chart(series: dict[str, Any] | None, words: str = "", whole: bool = False) -> dict[str, Any] | None:
+    """One history series ({start, step, v}) as SVG paths, the geometry in attributes."""
     if not series:
         return None
-    values: list[float | None] = list(series.get("v") or [])
-    points = [(i, float(v)) for i, v in enumerate(values) if v is not None]
+    values = list(series.get("v") or [])
+    points = [(i, v) for i, v in ((i, _num(v)) for i, v in enumerate(values)) if v is not None]
     if len(points) < 2:
         return None
     lo = min(v for _, v in points)
     hi = max(v for _, v in points)
-    span = hi - lo or hi or 1.0
+    span = hi - lo
     n = max(len(values) - 1, 1)
-    d: list[str] = []
+
+    def xy(i: int, v: float) -> tuple[float, float]:
+        y = CHART_H / 2 if not span else CHART_H - CHART_PAD - (v - lo) / span * (CHART_H - 2 * CHART_PAD)
+        return i / n * CHART_W, y
+
+    runs: list[list[tuple[float, float]]] = []
     prev = -2
     for i, v in points:
-        x = i / n * CHART_W
-        y = CHART_H - 4 - (v - lo) / span * (CHART_H - 8)
-        d.append(f"{'L' if i == prev + 1 else 'M'}{x:.1f} {y:.1f}")
+        if i != prev + 1:
+            runs.append([])
+        runs[-1].append(xy(i, v))
         prev = i
+    line = " ".join("M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in run) for run in runs)
+    area = " ".join(
+        f"M{run[0][0]:.1f} {CHART_H:.0f} L" + " L".join(f"{x:.1f} {y:.1f}" for x, y in run)
+        + f" L{run[-1][0]:.1f} {CHART_H:.0f} Z"
+        for run in runs
+    )
+    lx, ly = runs[-1][-1]
     first, last = points[0][1], points[-1][1]
-    return {"d": " ".join(d), "lo": fmt_price(lo), "hi": fmt_price(hi),
-            "change": fmt_pct(last / first - 1 if first else None),
-            "up": last >= first}
-
-
-def view(out: Path, now: datetime) -> dict[str, Any]:
-    """Everything the Rates page shows, from the collector's output directory."""
-    health = read_health(out)
-    latest = read_payload(out / "latest.json")
-    hist = read_payload(out / "history" / "usd.json")
-    epic = (health or {}).get("epic") or {}
-    as_of = _ts((health or {}).get("as_of"))
-    age = None if as_of is None else (now - as_of).total_seconds()
-    gap = epic.get("coingecko") or None
-    markets = [{
-        "id": m.get("id", ""), "pair": str(m.get("id", "")).split(":")[-1].replace("_", "/"),
-        "usd": fmt_price(m.get("usd")), "volume": f"${m['volume_usd']:,.0f}" if m.get("volume_usd") else "–",
-        "spread": fmt_pct(m.get("spread"), 2) if m.get("spread") is not None else "–",
-        "age": fmt_age(m.get("age_s")), "used": bool(m.get("used")),
-        "why": m.get("reason") or m.get("note") or "",
-    } for m in epic.get("markets_detail") or []]
-    sources = [{
-        "id": s.get("id", ""), "kind": s.get("kind", ""), "ok": bool(s.get("ok")),
-        "last_ok": fmt_age(s.get("age_s")) if s.get("last_ok") else "never",
-        "error": s.get("last_error") if not s.get("ok") else (s.get("detail") or ""),
-        "held": s.get("backoff_until"),
-    } for s in (health or {}).get("sources") or [] if s.get("kind") != "meta"]
-    fxh = (health or {}).get("fx") or {}
-    files = (health or {}).get("files") or {}
-    series = ((hist or {}).get("series") or {}).get("7d")
+    change = fmt_pct(last / first - 1 if first else None)
+    start = _num(series.get("start"))
+    step = _num(series.get("step")) or 0.0
+    began = None if start is None else datetime.fromtimestamp(start + points[0][0] * step, UTC)
+    low, high = fmt_epic(lo), fmt_epic(hi)
     return {
-        "available": health is not None,
-        "signed": is_signed(out / "latest.json"),
-        "as_of": (health or {}).get("as_of"), "age": fmt_age(age),
-        "fresh": age is not None and age < 600,
-        "price": fmt_price(epic.get("usd")), "usd": epic.get("usd"),
-        "status": epic.get("status") or "missing",
-        "price_as_of": epic.get("as_of"),
-        "change_24h": fmt_pct(epic.get("change_24h")) if epic.get("change_24h") is not None else None,
-        "volume": f"${epic['volume_usd_24h']:,.0f}" if epic.get("volume_usd_24h") else "–",
-        "markets_used": epic.get("markets") or 0,
-        "spread": fmt_pct(epic.get("spread"), 2) if epic.get("spread") is not None else None,
-        "held": bool(epic.get("held")),
+        "d": line, "area": area, "last": f"M{lx:.1f} {ly:.1f}h0",
+        "lo": low, "hi": high, "change": change, "up": last >= first,
+        "start": "" if began is None else fmt_date(began),
+        "when": words if whole else f"in {words}",
+        "label": f"EPIC in USD over {words}: {change}, from {low} to {high}",
+    }
+
+
+def _cell(c: dict[str, Any], rate: float, old: dict[str, int]) -> dict[str, Any]:
+    code = str(c.get("code") or "").lower()
+    flag_id = c.get("flag")
+    has_flag = isinstance(flag_id, str) and flag_id in flag_files()
+    symbol = c.get("narrow") or c.get("symbol") or ""
+    if not isinstance(symbol, str) or symbol.lower() == code:
+        symbol = ""
+    name = str((c.get("names") or {}).get("en") or code.upper())
+    digits = c.get("digits")
+    return {
+        "key": code, "code": code.upper(), "name": name, "search": name.lower(),
+        "flag": flag_id if has_flag else None, "coin": has_flag and str(flag_id).startswith("crypto-"),
+        "symbol": symbol, "value": fmt_value(rate), "rate": repr(rate),
+        "digits": digits if isinstance(digits, int) else None, "old": old.get(code),
+    }
+
+
+def _markets(epic: dict[str, Any]) -> list[dict[str, Any]]:
+    detail = [m for m in epic.get("markets_detail") or [] if isinstance(m, dict)]
+    used_volume = sum(_num(m.get("volume_usd")) or 0.0 for m in detail if m.get("used"))
+    rows = []
+    for m in detail:
+        mid = str(m.get("id") or "")
+        venue, _, pair = mid.partition(":")
+        reason = m.get("reason")
+        volume = _num(m.get("volume_usd"))
+        share = None
+        if m.get("used") and volume is not None and used_volume > 0:
+            share = round(volume / used_volume * 100)
+        spread = _num(m.get("spread"))
+        if m.get("used"):
+            state, word = "healthy", "Trading"
+            sub = "XMR unchecked" if m.get("note") == "xmr_unchecked" else ""
+        elif isinstance(reason, str) and reason in REASONS:
+            state, word, sub = "degraded", "Left out", REASONS[reason]
+        else:
+            state, word, sub = "down", "No answer", ""
+        rows.append({
+            "pair": (pair or mid).replace("_", "/"), "venue": SOURCES.get(venue, (venue, ""))[0],
+            "price": fmt_epic(_num(m.get("usd"))),
+            "volume": "–" if volume is None else f"${volume:,.0f}",
+            "share": share,
+            "spread": "–" if spread is None else f"{abs(spread) * 100:.2f}%",
+            "spread_off": reason == "spread",
+            "trade": "–" if m.get("age_s") is None else ago(_num(m.get("age_s"))),
+            "trade_off": reason == "no_trade",
+            "state": state, "word": word, "sub": sub,
+        })
+    return rows
+
+
+def _coins(health: dict[str, Any], rates: dict[str, float], cur: dict[str, dict[str, Any]],
+           cfg: RatesConfig | None) -> list[dict[str, Any]]:
+    majors = health.get("majors") or {}
+    epic_usd = _num((health.get("epic") or {}).get("usd"))
+    listed: dict[str, int] = {}
+    if cfg is not None:
+        s = cfg.sources
+        for lst in (s.coinbase.products, s.kraken.pairs, s.bitstamp.pairs):
+            for coin in lst:
+                listed[coin.upper()] = listed.get(coin.upper(), 0) + 1
+        coins = sorted(listed)
+    else:
+        coins = sorted(set(CRYPTO) | {str(k).upper() for k in majors})
+    rows = []
+    for coin in coins:
+        m = majors.get(coin) if isinstance(majors.get(coin), dict) else None
+        usd = _num((m or {}).get("usd"))
+        venues = int(_num((m or {}).get("venues")) or 0)
+        n = listed.get(coin)
+        if m is None or venues == 0:
+            state, word = "down", "No price"
+        elif n is not None and venues < min(n, 2):
+            state, word = "degraded", "Fewer venues"
+        else:
+            state, word = "healthy", "Live"
+        c = cur.get(coin.lower()) or {}
+        flag_id = c.get("flag")
+        rows.append({
+            "code": coin, "name": str((c.get("names") or {}).get("en") or coin),
+            "flag": flag_id if isinstance(flag_id, str) and flag_id in flag_files() else None,
+            "buys": fmt_value(rates.get(coin.lower())),
+            "in_epic": fmt_value(usd / epic_usd if usd is not None and epic_usd else None),
+            "usd": fmt_price(usd), "venues": venues, "listed": n,
+            "state": state, "word": word,
+        })
+    return rows
+
+
+def _sources(health: dict[str, Any], cfg: RatesConfig | None) -> list[dict[str, Any]]:
+    epic = health.get("epic") or {}
+    fx_sources = (health.get("fx") or {}).get("sources") or {}
+    gap = epic.get("coingecko") or {}
+    rows = []
+    for s in health.get("sources") or []:
+        if not isinstance(s, dict) or s.get("kind") == "meta":
+            continue
+        sid = str(s.get("id") or "")
+        name, role = SOURCES.get(sid, (sid, str(s.get("kind") or "")))
+        covers, off = "–", False
+        if sid == "nonkyc":
+            covers = _plural(len(epic.get("markets_detail") or []), "market", "markets")
+        elif sid in ("coinbase", "kraken", "bitstamp") and cfg is not None:
+            src = cfg.sources
+            lst = {"coinbase": src.coinbase.products, "kraken": src.kraken.pairs, "bitstamp": src.bitstamp.pairs}[sid]
+            covers = _plural(len(lst), "coin", "coins")
+        elif sid == "coingecko" and _num(gap.get("gap")) is not None:
+            g = abs(_num(gap.get("gap")) or 0.0)
+            covers, off = f"{g * 100:.1f}% apart", g > 0.05
+        elif sid in ("frankfurter", "ecb", "nbp"):
+            n = _num(fx_sources.get(sid))
+            if n is not None:
+                covers = _plural(int(n), "currency", "currencies")
+            elif sid != "frankfurter":
+                covers = "Check only"
+        ok = bool(s.get("ok"))
+        why = ""
+        if not ok:
+            why = error_word(s.get("last_error"))
+            until = _time(s.get("backoff_until"))
+            if until:
+                why += f", paused until {until['text']}"
+        rows.append({
+            "id": sid, "name": name, "role": role, "covers": covers, "off": off,
+            "last": ago(_num(s.get("age_s"))) if s.get("last_ok") else "never",
+            "ok": ok, "why": why,
+        })
+    return rows
+
+
+def _hero(health: dict[str, Any], age: float | None, markets: list[dict[str, Any]],
+          sources: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
+    epic = health.get("epic") or {}
+    status = epic.get("status") if epic.get("usd") is not None else None
+    n = len(markets)
+    used = sum(1 for m in markets if m["state"] == "healthy")
+    failing = [s["name"] for s in sources if not s["ok"]]
+    if age is None or age >= FRESH_S:
+        tone, words, dot = "bad", ("The rates have ", "stopped updating", "."), "down"
+        second = ("The last update time is unknown." if age is None else
+                  f"The last update was {ago(age)}.") + " The values on this page are old."
+    elif status not in ("ok", "degraded", "stale"):
+        tone, words, dot = "info", ("There is ", "no EPIC price", " yet."), "unknown"
+        second = "No market has given a price."
+    elif status == "stale":
+        priced = _ts(epic.get("as_of"))
+        since = fmt_age(None if priced is None else (now - priced).total_seconds())
+        tone, words, dot = "bad", ("The EPIC price is ", "stale", "."), "down"
+        second = f"No market has given a price for {since}. The last price is shown."
+    else:
+        tone, dot = ("ok", "healthy") if status == "ok" else ("warn", "degraded")
+        words = ("The EPIC price is ", "live" if status == "ok" else "degraded", ".")
+        if epic.get("held"):
+            second = "A large price move is waiting for confirmation."
+        elif used and used == n:
+            second = "Both markets are trading." if n == 2 else f"All {n} markets are trading."
+        elif used:
+            second = f"{used} of {n} markets {'is' if used == 1 else 'are'} trading."
+        else:
+            second = "No market is trading. The last price is shown."
+        if status == "ok" and sources and not failing:
+            second += f" All {len(sources)} sources answer."
+    detail = ""
+    if failing:
+        detail = f"{failing[0]} is not answering." if len(failing) == 1 else f"{', '.join(failing)} are not answering."
+    change = _num(epic.get("change_24h"))
+    volume = _num(epic.get("volume_usd_24h"))
+    return {
+        "tone": tone, "before": words[0], "em": words[1], "after": words[2], "second": second,
+        "detail": detail, "dot": dot,
+        "price": fmt_epic(_num(epic.get("usd"))), "priced_at": _time(epic.get("as_of")),
+        "old": tone == "bad",
+        "change": None if change is None else fmt_pct(change),
+        "volume": "–" if volume is None else f"${volume:,.0f}",
+        "used": used, "markets": n,
+        "answering": len(sources) - len(failing), "sources": len(sources),
+        "age": ago(age), "as_of": _time(health.get("as_of"), seconds=True),
+    }
+
+
+def _ranges(hist: dict[str, Any] | None, wanted: str | None) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    series = (hist or {}).get("series") or {}
+    ok = {key for key, _, _ in RANGES if usable(series.get(key))}
+    chosen = wanted if wanted in ok else next(
+        (k for k in DEFAULT_RANGES if k in ok), next((k for k, _, _ in RANGES if k in ok), None))
+    items = [{"key": k, "label": label, "usable": k in ok, "current": k == chosen} for k, label, _ in RANGES]
+    if chosen is None:
+        return [], None
+    words = next(w for k, _, w in RANGES if k == chosen)
+    return items, chart(series.get(chosen), words, whole=chosen == "all")
+
+
+def view(out: Path, now: datetime, cfg: RatesConfig | None = None, range_: str | None = None) -> dict[str, Any]:
+    """Everything the Rates page shows, from the collector's output directory.
+
+    `cfg` is the rates config, for the coin lists of the exchanges and the age of an old FX
+    rate; without it the venue counts have no denominator. `range_` is the chart range asked
+    for in the URL; an unknown or unusable one falls back to the default."""
+    health = read_health(out)
+    base: dict[str, Any] = {"available": health is not None, "signed": is_signed(out / "latest.json"),
+                            "credits": CREDITS}
+    if health is None:
+        return base
+    latest = read_payload(out / "latest.json") or {}
+    hist = read_payload(out / "history" / "usd.json")
+    cur_list = (read_payload(out / "currencies.json") or {}).get("currencies") or []
+    cur = {str(c.get("code") or "").lower(): c for c in cur_list if isinstance(c, dict)}
+    rates = {str(k).lower(): v for k, v in (latest.get("rates") or {}).items() if _num(v) is not None}
+    fxh = health.get("fx") or {}
+    old = {str(k).lower(): int(v) for k, v in (fxh.get("old") or {}).items() if _num(v) is not None}
+
+    as_of = _ts(health.get("as_of"))
+    age = None if as_of is None else (now - as_of).total_seconds()
+    epic = health.get("epic") or {}
+    markets = _markets(epic)
+    sources = _sources(health, cfg)
+    ranges, plot = _ranges(hist, range_)
+
+    def cells(entries: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [_cell(c, float(rates[str(c.get("code")).lower()]), old) for c in entries]
+
+    with_rate = [c for c in cur.values() if c.get("code") and str(c["code"]).lower() in rates]
+    ranked = sorted((c for c in with_rate if isinstance(c.get("popular"), int)), key=lambda c: c["popular"])
+    fiat = [c for c in ranked if c.get("kind") == "fiat"]
+    crypto = [c for c in ranked if c.get("kind") == "crypto"]
+    everything = sorted((c for c in with_rate if c.get("kind") != "crypto"), key=lambda c: str(c["code"]).lower())
+
+    fx_date = _ts(f"{fxh.get('date')}T00:00:00Z") if isinstance(fxh.get("date"), str) else None
+    failing = sum(1 for s in sources if not s["ok"])
+    n_old = sum(1 for code in old if code in rates)
+    return base | {
+        "hero": _hero(health, age, markets, sources, now),
+        "world": cells(fiat[:6] + crypto[:2]),
+        "ranges": ranges, "chart": plot,
         "markets": markets,
-        "coingecko": None if not gap else {"price": fmt_price(gap.get("usd")), "gap": fmt_pct(gap.get("gap"), 2),
-                                           "as_of": gap.get("as_of"), "wide": abs(float(gap.get("gap") or 0)) > 0.05},
-        "majors": [{"asset": a, "price": fmt_price(m.get("usd")), "venues": m.get("venues")}
-                   for a, m in ((health or {}).get("majors") or {}).items()],
-        "fx_date": fxh.get("date"), "fx_count": fxh.get("currencies") or 0,
-        "fx_sources": fxh.get("sources") or {}, "fx_old": sorted((fxh.get("old") or {}).items()),
-        "fx_notes": sorted((fxh.get("notes") or {}).items()),
-        "served": files.get("served") or (len((latest or {}).get("rates") or {})),
-        "serial": files.get("latest_serial"),
-        "sources": sources,
-        "chart": chart(series),
-        "credits": CREDITS,
+        "coins": _coins(health, rates, cur, cfg),
+        "sources": sources, "failing": failing,
+        "popular": cells(fiat), "all": cells(everything),
+        "fx_date": None if fx_date is None else fmt_date(fx_date),
+        "old_count": n_old,
+        "old_note": "" if not n_old else (
+            f"older than {cfg.fx.age_note_days} days" if cfg is not None else
+            ("older rate" if n_old == 1 else "older rates")),
     }
 
 
 def price_line(out: Path) -> dict[str, Any] | None:
-    """The board's compact price: None when there is no price worth showing."""
+    """The board's compact price: None when there is no price worth showing. The same
+    four-decimal EPIC format as the Rates page, so both show the same number."""
     health = read_health(out)
     epic = (health or {}).get("epic") or {}
     if epic.get("usd") is None:
         return None
-    return {"price": fmt_price(epic["usd"]), "status": epic.get("status") or "ok",
+    return {"price": fmt_epic(epic["usd"]), "status": epic.get("status") or "ok",
             "change": fmt_pct(epic.get("change_24h")) if epic.get("change_24h") is not None else None,
             "up": (epic.get("change_24h") or 0) >= 0}

@@ -518,10 +518,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
     @app.api_route("/rates", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
-    async def rates_page() -> HTMLResponse:
+    async def rates_page(chart_range: Annotated[str | None, Query(alias="range")] = None) -> HTMLResponse:
         """The rates collector's output as a page (rates/board.py): the EPIC price and how
-        it was made, the majors, FX coverage, every source's health, the files, credits."""
-        html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.chains())
+        it was made, the coins, every source's health, the currencies, the files, credits.
+        `?range=` picks the chart (1d, 7d, 30d, 1y, all); anything else gets the default."""
+        html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.chains(), range_=chart_range)
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
     @app.api_route("/rates/ok", methods=["GET", "HEAD"], response_class=PlainTextResponse, include_in_schema=False)
