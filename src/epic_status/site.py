@@ -63,7 +63,7 @@ class RatesSite(_Strict):
     user_agent: str | None = None
     """Sent to the price sources instead of the one in `rates.toml`."""
     key_name: str = "the operator's rates key"
-    """How the Rates page names the key to check the signed files against."""
+    """How the Market page names the key to check the signed files against."""
     keyring: Path | None = None
     """Public keys `epic-status rates verify` checks the signed files against (same format as
     `[signed_public].keyring`), relative to this file."""

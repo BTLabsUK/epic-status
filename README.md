@@ -50,8 +50,8 @@ What is optional:
 | Tor mirror | No onion row in the footer | `onion_url` in the site file, plus [DEPLOY.md](DEPLOY.md) |
 | Donate page | `/donate` answers 404, no footer link | `[[donate]]` entries |
 | Signed Epicbox address | The Donate page shows the address from the file | `[signed_public]` and `live = true` on an entry |
-| Rates API | `/rates` shows no price | Run the collector, see [docs/rates.md](docs/rates.md) |
-| Rates signing | The collector writes plain JSON and the Rates page says so | A key from `epic-status rates keygen` |
+| Rates API | `/market` shows no price | Run the collector, see [docs/rates.md](docs/rates.md) |
+| Rates signing | The collector writes plain JSON and the Market page says so | A key from `epic-status rates keygen` |
 
 The signing key and the keyring are yours alone. A wallet that pins another operator's key
 accepts only that operator's files, so a host that signs nothing is fine for readers and for

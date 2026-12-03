@@ -78,24 +78,27 @@ def test_usdt_counts_as_usd_unless_off_peg(rules: Rules) -> None:
     assert evaluate(USDT, tick(1.0), {}, {}, NOW, rules).usd == 1.0
 
 
-def test_xmr_pair_converts_through_the_leg(rules: Rules) -> None:
-    legs = {"x:XMR_USDT": tick(400.0)}
-    v = evaluate(XMR, tick(0.0025), legs, {"XMR": 404.0}, NOW, rules)
-    assert v.reason is None and v.usd == pytest.approx(1.0)
-
-
-def test_xmr_leg_off_by_4_percent_drops_the_pair(rules: Rules) -> None:
-    legs = {"x:XMR_USDT": tick(416.0)}
+def test_xmr_pair_converts_with_the_majors(rules: Rules) -> None:
+    legs = {"x:XMR_USDT": tick(380.0)}
     v = evaluate(XMR, tick(0.0025), legs, {"XMR": 400.0}, NOW, rules)
-    assert v.reason == "xmr_leg_off"
-    legs = {"x:XMR_USDT": tick(411.0)}   # 2.75 %: inside the 3 % tolerance
-    assert evaluate(XMR, tick(0.0025), legs, {"XMR": 400.0}, NOW, rules).reason is None
+    assert v.reason is None and v.note is None and v.usd == pytest.approx(1.0)
 
 
-def test_xmr_leg_missing_or_unchecked(rules: Rules) -> None:
-    assert evaluate(XMR, tick(0.0025), {}, {"XMR": 400.0}, NOW, rules).reason == "xmr_leg_invalid"
+def test_xmr_leg_far_off_the_majors_keeps_the_pair(rules: Rules) -> None:
+    """The venue's thin XMR/USDT book wanders; it no longer decides whether the pair counts."""
+    for leg in (416.0, 360.0, 500.0):
+        v = evaluate(XMR, tick(0.0025), {"x:XMR_USDT": tick(leg)}, {"XMR": 400.0}, NOW, rules)
+        assert v.reason is None and v.usd == pytest.approx(1.0)
+    # No leg at all: the majors are enough.
+    assert evaluate(XMR, tick(0.0025), {}, {"XMR": 400.0}, NOW, rules).reason is None
+
+
+def test_xmr_leg_is_the_fallback_without_the_majors(rules: Rules) -> None:
     v = evaluate(XMR, tick(0.0025), {"x:XMR_USDT": tick(400.0)}, {}, NOW, rules)
-    assert v.reason is None and v.note == "xmr_unchecked"
+    assert v.reason is None and v.note == "xmr_via_leg" and v.usd == pytest.approx(1.0)
+    assert evaluate(XMR, tick(0.0025), {}, {}, NOW, rules).reason == "xmr_leg_invalid"
+    stale_leg = {"x:XMR_USDT": tick(400.0, age_s=rules.max_trade_age_s + 1)}
+    assert evaluate(XMR, tick(0.0025), stale_leg, {}, NOW, rules).reason == "xmr_leg_invalid"
 
 
 # ---------------------------------------------------------------------------- across markets
@@ -174,7 +177,7 @@ def test_published_is_median_of_last_5(rules: Rules) -> None:
 
 def test_jump_guard_holds_until_3_runs(rules: Rules) -> None:
     out, state = run(EpicState(), [1.0, 1.4, 1.4], rules)
-    assert out[1] == (1.0, "degraded") and out[2] == (1.0, "degraded")
+    assert out[1] == (1.0, "ok") and out[2] == (1.0, "ok")     # held, not a warning
     out2, state = run(state, [1.4], rules, t0=1_000_180.0)
     assert out2[0] == (pytest.approx(1.4), "ok")
     assert state.pending == []
@@ -195,12 +198,43 @@ def test_jump_guard_held_flag(rules: Rules) -> None:
 def test_no_market_keeps_last_then_stale(rules: Rules) -> None:
     _, state = run(EpicState(), [1.0], rules)
     pub, state = step(state, comb(None), 1_000_000.0 + 600, rules)
-    assert (pub.usd, pub.status, pub.markets) == (1.0, "degraded", 0)
+    assert (pub.usd, pub.status, pub.markets) == (1.0, "ok", 0)   # a short break: no warning
     pub, state = step(state, comb(None), 1_000_000.0 + 1801, rules)
     assert (pub.usd, pub.status) == (1.0, "stale")
     assert pub.as_of == 1_000_000.0
     pub, _ = step(EpicState(), comb(None), 5.0, rules)
     assert (pub.usd, pub.status) == (None, "stale")
+
+
+def test_degraded_only_after_the_outage_threshold(rules: Rules) -> None:
+    t0 = 1_000_000.0
+    _, state = run(EpicState(), [1.0], rules, t0=t0)
+    statuses = []
+    for i in range(1, 33):                       # one market from minute 1 to minute 32
+        pub, state = step(state, comb(1.0, degraded=True), t0 + i * 60, rules)
+        statuses.append(pub.status)
+    assert rules.outage_s == 1800
+    assert set(statuses[:30]) == {"ok"} and statuses[30:] == ["degraded", "degraded"]   # from 30 min on
+    pub, state = step(state, comb(1.0), t0 + 33 * 60, rules)    # both back: ok at once
+    assert pub.status == "ok" and state.short_since is None
+    pub, state = step(state, comb(1.0, degraded=True), t0 + 34 * 60, rules)  # a new break starts over
+    assert pub.status == "ok"
+
+
+def test_markets_carry_their_time_out_of_the_price(rules: Rules) -> None:
+    def verdicts(b_used: bool) -> Combined:
+        return Combined(1.0, 10_000.0, 1 + b_used, not b_used, (
+            Verdict("a", 1.0, 9000.0, None, used=True),
+            Verdict("b", 1.0 if b_used else None, 1000.0, None if b_used else "spread", used=b_used)), None)
+    pub, state = step(EpicState(), verdicts(False), 1000.0, rules)
+    assert pub.out_s == {"b": 0.0}
+    pub, state = step(state, verdicts(False), 1600.0, rules)
+    assert pub.out_s == {"b": 600.0}
+    pub, state = step(state, verdicts(True), 1660.0, rules)
+    assert pub.out_s == {} and state.out_since == {}
+    again = EpicState.from_json(state.to_json())
+    assert again.short_since is None and again.out_since == {}
+    assert EpicState.from_json({"window": [], "published": 1.0}).out_since == {}   # an older state
 
 
 def test_old_results_leave_the_window(rules: Rules) -> None:

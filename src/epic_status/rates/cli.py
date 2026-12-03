@@ -168,7 +168,7 @@ def keygen(
 
 @app.command()
 def verify(
-    directory: Annotated[Path, typer.Argument(help="An output dir (latest.json, currencies.json, history/).")],
+    directory: Annotated[Path, typer.Argument(help="An output dir (latest.json, currencies.json, history/, daily/).")],
     keyring: Annotated[Path | None, typer.Option(help="Keyring JSON (default: [rates].keyring of the "
                                                       "site file).")] = None,
 ) -> None:
@@ -181,6 +181,7 @@ def verify(
     now = datetime.now(UTC)
     files = [(directory / "latest.json", sign.RATES_TYPE), (directory / "currencies.json", sign.CURRENCIES_TYPE)]
     files += [(p, sign.HISTORY_TYPE) for p in sorted((directory / "history").glob("*.json"))]
+    files += [(p, sign.HISTORY_TYPE) for p in sorted((directory / "daily").glob("*.json"))]
     bad = 0
     for path, ptype in files:
         if not path.exists():

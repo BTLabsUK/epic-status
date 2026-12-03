@@ -1,4 +1,4 @@
-/* The globe on the Rates page (static/globe.js). Loaded by that page only.
+/* The globe on the Market page (static/globe.js). Loaded by that page only.
 
    The script adds `.is-globe` to the mount and a `.rg` stage inside it; until then, and
    whenever it cannot run, the mount keeps the look the page gave it. Colours are the

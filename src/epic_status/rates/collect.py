@@ -110,7 +110,8 @@ def expected_day(now: datetime, publish_utc: str, weekday: int | None = None) ->
 
 class Health:
     """Per-source health kept in kv `sources`: last_ok, last_error, last_error_at,
-    last_attempt, backoff_until, backoffs, detail."""
+    fail_since (the first error since the last answer), last_attempt, backoff_until,
+    backoffs, detail."""
 
     def __init__(self, data: dict[str, dict[str, Any]] | None, now: float, cfg: RatesConfig):
         self.data = {k: dict(v) for k, v in (data or {}).items()}
@@ -140,10 +141,12 @@ class Health:
         s = self.get(sid)
         s.update(last_ok=self.now, detail=detail, backoffs=0)
         s.pop("backoff_until", None)
+        s.pop("fail_since", None)
 
     def fail(self, sid: str, reason: str, retry_after: float | None = None, is_429: bool = False) -> None:
         s = self.get(sid)
         s.update(last_error=reason, last_error_at=self.now, detail=None)
+        s.setdefault("fail_since", self.now)
         if is_429:
             n = int(s.get("backoffs") or 0)
             hold = min(max(retry_after or 0.0, self.cfg.http.backoff_429_s * 2**n), self.cfg.http.backoff_429_max_s)
@@ -159,12 +162,15 @@ class Health:
         for sid, kind in SOURCE_KINDS.items():
             s = self.get(sid)
             last_ok = s.get("last_ok")
+            ok = self.is_ok(sid)
+            since = s.get("fail_since") or s.get("last_error_at")
             out.append({
-                "id": sid, "kind": kind, "ok": self.is_ok(sid),
+                "id": sid, "kind": kind, "ok": ok,
                 "last_ok": fmt_ts(datetime.fromtimestamp(last_ok, UTC)) if last_ok else None,
                 "last_error": s.get("last_error"),
                 "last_error_at": fmt_ts(datetime.fromtimestamp(s["last_error_at"], UTC)) if s.get("last_error_at") else None,
                 "age_s": round(self.now - float(last_ok)) if last_ok else None,
+                "failing_s": None if ok or since is None else round(self.now - float(since)),
                 "detail": s.get("detail"),
                 "backoff_until": fmt_ts(datetime.fromtimestamp(s["backoff_until"], UTC))
                 if self.held(sid) else None,
@@ -452,6 +458,24 @@ def publish_all(conn: sqlite3.Connection, cfg: RatesConfig, paths: Paths, key: E
                 serial=serial, now=now, days=cfg.publish.history_days, code=code, series=series), HISTORY_TYPE, key)
         r.files["history/*"] = total
         files.update(history_bucket=bucket, history_at=now_s, history_serial=serial)
+
+    # daily/: the same payload type, one point a day. Today's point moves through the day,
+    # so the files are rewritten hourly (and when one is missing).
+    hour = now_s - now_s % store.RES_1H
+    daily_dir = out / "daily"
+    missing = [c for c in served if not (daily_dir / f"{c}.json").exists()]
+    if served and (files.get("daily_bucket") != hour or missing):
+        kinds = {m["code"]: m["kind"] for m in meta}
+        codes = sorted(served) if files.get("daily_bucket") != hour else sorted(missing)
+        dcache: dict[tuple[int, int], dict[int, float]] = {}
+        serial = publish.next_serial(conn, "daily", now)
+        total = 0
+        for code in codes:
+            series = publish.history_series(conn, code, kinds.get(code, "fiat"), now, dcache, publish.DAILY)
+            total += publish.sign_to(daily_dir / f"{code}.json", publish.history_payload(
+                serial=serial, now=now, days=cfg.publish.history_days, code=code, series=series), HISTORY_TYPE, key)
+        r.files["daily/*"] = total
+        files.update(daily_bucket=hour, daily_serial=serial)
     store.put(conn, "files", files)
 
     fx_sources: dict[str, int] = {}
@@ -470,7 +494,8 @@ def publish_all(conn: sqlite3.Connection, cfg: RatesConfig, paths: Paths, key: E
                  "raw": r.combined.usd, "held": pub.held, "coingecko": gap,
                  "markets_detail": [
                      {"id": v.id, "usd": v.usd, "volume_usd": v.volume_usd, "reason": v.reason, "note": v.note,
-                      "spread": v.spread, "age_s": None if v.age_s is None else round(v.age_s), "used": v.used}
+                      "spread": v.spread, "age_s": None if v.age_s is None else round(v.age_s), "used": v.used,
+                      "out_s": None if v.used else round(pub.out_s.get(v.id, 0.0))}
                      for v in r.combined.verdicts]},
         "majors": {a: {"usd": p, "venues": n} for a, (p, n) in sorted(majors.items())},
         "sources": [*srcs, extract],
@@ -481,7 +506,7 @@ def publish_all(conn: sqlite3.Connection, cfg: RatesConfig, paths: Paths, key: E
         "files": {"latest_serial": files.get("latest_serial"),
                   "latest_at": fmt_ts(datetime.fromtimestamp(files["latest_at"], UTC)) if files.get("latest_at") else None,
                   "currencies_serial": files.get("currencies_serial"), "history_serial": files.get("history_serial"),
-                  "served": len(served)},
+                  "daily_serial": files.get("daily_serial"), "served": len(served)},
     }
     body = publish.json_bytes(report)
     publish.write_atomic(out / "health.json", body)

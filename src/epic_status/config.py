@@ -196,7 +196,7 @@ class Settings(BaseSettings):
 
     rates_dir: Path = REPO_ROOT / "data" / "rates-out"
     """Where the rates collector writes the files served under `/api/v1/rates/`
-    (for example /srv/epic-status/rates). The board's Rates page reads `health.json` and
+    (for example /srv/epic-status/rates). The board's Market page reads `health.json` and
     `latest.json` from here."""
 
     rates_db: Path = REPO_ROOT / "data" / "rates.db"
@@ -232,7 +232,7 @@ class Settings(BaseSettings):
     the route is never registered. See `quickcheck` for the guards."""
 
     rates_globe_enabled: bool = True
-    """The globe on the Rates page (static/globe.js). False leaves it out: the page sends
+    """The globe on the Market page (static/globe.js). False leaves it out: the page sends
     no globe script or stylesheet and keeps the plain list of prices in its place. It is
     decoration over prices the page already shows, so this is the switch to reach for if
     it ever misbehaves: set `EPIC_STATUS_RATES_GLOBE_ENABLED=false` and restart."""

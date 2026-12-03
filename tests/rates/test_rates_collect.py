@@ -134,6 +134,10 @@ async def test_full_run(runner: Runner, paths: collect.Paths, ring: Path, mock: 
     eur = verified(paths.out / "history" / "eur.json", sign.HISTORY_TYPE, ring)
     assert eur["code"] == "eur" and eur["series"]["1d"]["v"][-1] == rates["eur"]
     assert eur["expires_at"] == "2026-12-10T09:20:00Z"
+    assert sorted(p.stem for p in (paths.out / "daily").glob("*.json")) == hist
+    day = verified(paths.out / "daily" / "eur.json", sign.HISTORY_TYPE, ring)
+    assert set(day["series"]) == {"all"} and day["series"]["all"]["step"] == 86400
+    assert day["series"]["all"]["v"][-1] == rates["eur"]
 
     price = json.loads(paths.price.read_bytes()) if paths.price else {}
     assert set(price) == {"schema", "coin", "source", "updated_at", "source_updated_at", "prices"}
@@ -162,7 +166,7 @@ async def test_second_run_schedule_and_serials(runner: Runner, paths: collect.Pa
     for name in ("frankfurter", "ecb", "nbp_a", "nbp_b", "coingecko"):
         assert mock[name].call_count == 1, name           # not due again yet
     assert mock["nk_EPIC_USDT"].call_count == 2 and mock["kraken"].call_count == 2
-    assert "history/*" not in r.files and "currencies.json" not in r.files
+    assert "history/*" not in r.files and "currencies.json" not in r.files and "daily/*" not in r.files
     assert (paths.out / "history" / "eur.json").stat().st_mtime_ns == hist_mtime
     # Frankfurter's cached answer still feeds the merge.
     assert r.rates["eur"] == pytest.approx(verified(paths.out / "latest.json", sign.RATES_TYPE, ring)["rates"]["eur"])
@@ -209,9 +213,13 @@ async def test_exchange_down_keeps_the_price_then_stale(runner: Runner, paths: c
     first = await runner()
     for sym in ("EPIC_USDT", "EPIC_XMR", "XMR_USDT"):
         mock[f"nk_{sym}"].mock(httpx.Response(503))
-    r = await runner(600)
-    assert r.published.usd == first.published.usd and r.published.status == "degraded"
-    assert verified(paths.out / "latest.json", sign.RATES_TYPE, ring)["epic"]["status"] == "degraded"
+    r = await runner(600)                         # a 10-minute break is not an outage yet
+    assert r.published.usd == first.published.usd and r.published.status == "ok"
+    assert verified(paths.out / "latest.json", sign.RATES_TYPE, ring)["epic"]["status"] == "ok"
+    nk = next(s for s in r.health["sources"] if s["id"] == "nonkyc")
+    assert not nk["ok"] and nk["failing_s"] == 0
+    assert {m["id"]: m["out_s"] for m in r.health["epic"]["markets_detail"]} == {
+        "nonkyc:EPIC_USDT": 0, "nonkyc:EPIC_XMR": 0}
     r = await runner(1900)
     assert r.published.status == "stale"
     nk = next(s for s in r.health["sources"] if s["id"] == "nonkyc")

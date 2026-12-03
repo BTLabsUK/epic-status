@@ -1,4 +1,4 @@
-"""The rates collector as the status board sees it: the Rates page's figures, the
+"""The rates collector as the status board sees it: the Market page's figures, the
 board's one-line price, and the health check.
 
 The board and the collector share only the output directory. The board reads
@@ -6,7 +6,7 @@ The board and the collector share only the output directory. The board reads
 checking their signatures: these are files this host wrote a minute ago, and the page only
 shows them. Clients that act on the rates verify them (FORMAT.md).
 
-The health check, `GET /rates/ok` on the board, which an external monitor polls (docs/rates.md): 503
+The health check, `GET /market/ok` on the board, which an external monitor polls (docs/rates.md): 503
 with one line naming the problem, 200 when all is well. The monitor sends the alerts. Problems:
   - EPIC stale: the collector says `stale`, or has no price at all;
   - a source failing for over `alarms.source_down_s` (1 h);
@@ -108,7 +108,7 @@ def problems(health: dict[str, Any] | None, now: datetime, cfg: Alarms) -> dict[
 
 def check(out: Path, now: datetime, cfg: Alarms) -> str | None:
     """None when the rates are healthy, otherwise one line naming every problem, for
-    `GET /rates/ok`. Looks at `health.json` and the age of `latest.json` on disk."""
+    `GET /market/ok`. Looks at `health.json` and the age of `latest.json` on disk."""
     if not out.is_dir():
         return "rates directory missing"
     found = problems(read_health(out), now, cfg)
@@ -127,6 +127,10 @@ def check(out: Path, now: datetime, cfg: Alarms) -> str | None:
 FLAG_DIR = Path(__file__).resolve().parents[1] / "static" / "flags"
 SMALL_FLAG_DIR = Path(__file__).resolve().parents[1] / "static" / "flags-small"
 FRESH_S = 600
+#: How long a market must stay out of the price, or a source unanswered, before the page
+#: warns: a minute's wobble is normal on thin markets, an outage is not. The collector's
+#: `outage_s` rule when the config is at hand.
+OUTAGE_S = 1800.0
 CHART_W, CHART_H, CHART_PAD = 600.0, 160.0, 10.0
 
 #: Chart ranges: history series key, switch label, words for the caption and the label.
@@ -147,7 +151,6 @@ REASONS: dict[str, str] = {
     "no_trade": "No recent trade",
     "no_book": "No order book",
     "xmr_leg_invalid": "XMR price missing",
-    "xmr_leg_off": "XMR price off",
     "unknown_quote": "Unknown quote",
     "volume": "Volume too low",
     "split": "Price too far from the other",
@@ -360,7 +363,7 @@ def _cell(c: dict[str, Any], rate: float, old: dict[str, int]) -> dict[str, Any]
     }
 
 
-def _markets(epic: dict[str, Any]) -> list[dict[str, Any]]:
+def _markets(epic: dict[str, Any], outage_s: float = OUTAGE_S) -> list[dict[str, Any]]:
     detail = [m for m in epic.get("markets_detail") or [] if isinstance(m, dict)]
     used_volume = sum(_num(m.get("volume_usd")) or 0.0 for m in detail if m.get("used"))
     rows = []
@@ -373,9 +376,14 @@ def _markets(epic: dict[str, Any]) -> list[dict[str, Any]]:
         if m.get("used") and volume is not None and used_volume > 0:
             share = round(volume / used_volume * 100)
         spread = _num(m.get("spread"))
+        # A file from before `out_s` existed: count the market as out for long.
+        out_s = _num(m.get("out_s"))
+        brief = not m.get("used") and out_s is not None and out_s < outage_s
         if m.get("used"):
             state, word = "healthy", "Trading"
-            sub = "XMR unchecked" if m.get("note") == "xmr_unchecked" else ""
+            sub = "XMR via the exchange" if m.get("note") == "xmr_via_leg" else ""
+        elif brief:
+            state, word, sub = "healthy", "Trading", f"Not in the price for {fmt_age(out_s)}"
         elif isinstance(reason, str) and reason in REASONS:
             state, word, sub = "degraded", "Left out", REASONS[reason]
         else:
@@ -386,9 +394,9 @@ def _markets(epic: dict[str, Any]) -> list[dict[str, Any]]:
             "volume": "–" if volume is None else f"${volume:,.0f}",
             "share": share,
             "spread": "–" if spread is None else f"{abs(spread) * 100:.2f}%",
-            "spread_off": reason == "spread",
+            "spread_off": reason == "spread" and not brief,
             "trade": "–" if m.get("age_s") is None else ago(_num(m.get("age_s"))),
-            "trade_off": reason == "no_trade",
+            "trade_off": reason == "no_trade" and not brief,
             "state": state, "word": word, "sub": sub,
         })
     return rows
@@ -432,7 +440,7 @@ def _coins(health: dict[str, Any], rates: dict[str, float], cur: dict[str, dict[
     return rows
 
 
-def _sources(health: dict[str, Any], cfg: RatesConfig | None) -> list[dict[str, Any]]:
+def _sources(health: dict[str, Any], cfg: RatesConfig | None, outage_s: float = OUTAGE_S) -> list[dict[str, Any]]:
     epic = health.get("epic") or {}
     fx_sources = (health.get("fx") or {}).get("sources") or {}
     gap = epic.get("coingecko") or {}
@@ -458,7 +466,10 @@ def _sources(health: dict[str, Any], cfg: RatesConfig | None) -> list[dict[str, 
                 covers = _plural(int(n), "currency", "currencies")
             elif sid != "frankfurter":
                 covers = "Check only"
-        ok = bool(s.get("ok"))
+        # A missed answer or two is normal; a source counts as failing once it has failed
+        # for `outage_s` without an answer in between (never answered: at once).
+        failing_s = _num(s.get("failing_s"))
+        ok = bool(s.get("ok")) or (s.get("last_ok") is not None and failing_s is not None and failing_s < outage_s)
         why = ""
         if not ok:
             why = error_word(s.get("last_error"))
@@ -535,7 +546,7 @@ def _ranges(hist: dict[str, Any] | None, wanted: str | None) -> tuple[list[dict[
 
 
 def view(out: Path, now: datetime, cfg: RatesConfig | None = None, range_: str | None = None) -> dict[str, Any]:
-    """Everything the Rates page shows, from the collector's output directory.
+    """Everything the Market page shows, from the collector's output directory.
 
     `cfg` is the rates config, for the coin lists of the exchanges and the age of an old FX
     rate; without it the venue counts have no denominator. `range_` is the chart range asked
@@ -556,8 +567,9 @@ def view(out: Path, now: datetime, cfg: RatesConfig | None = None, range_: str |
     as_of = _ts(health.get("as_of"))
     age = None if as_of is None else (now - as_of).total_seconds()
     epic = health.get("epic") or {}
-    markets = _markets(epic)
-    sources = _sources(health, cfg)
+    outage_s = cfg.epic.rules.outage_s if cfg is not None else OUTAGE_S
+    markets = _markets(epic, outage_s)
+    sources = _sources(health, cfg, outage_s)
     ranges, plot = _ranges(hist, range_)
 
     def cells(entries: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -590,7 +602,7 @@ def view(out: Path, now: datetime, cfg: RatesConfig | None = None, range_: str |
 
 def price_line(out: Path) -> dict[str, Any] | None:
     """The board's compact price: None when there is no price worth showing. The same
-    four-decimal EPIC format as the Rates page, so both show the same number."""
+    four-decimal EPIC format as the Market page, so both show the same number."""
     health = read_health(out)
     epic = (health or {}).get("epic") or {}
     if epic.get("usd") is None:

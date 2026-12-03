@@ -34,7 +34,7 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import admin_routes, schemas, server_icons
@@ -73,6 +73,7 @@ from .render import (
 from .notify import Notifier
 from .rates import board as rates_board
 from .rates import config as rates_config
+from .rates import query as rates_query
 from .server_icons import IconOrigin, IconRejected, IconStatus, IconStore, UploadLimiter
 from .submit import SubmissionError, Validator, accept
 from .submit import normalise as normalise_host
@@ -335,6 +336,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "lists", "description": "Endpoint lists for wallets and failover configs."},
             {"name": "service", "description": "Health of this monitor, not of the network."},
             {"name": "submit", "description": "Add a server to be monitored."},
+            {"name": "rates", "description": "The EPIC price in about 160 currencies, now and in the past."},
         ],
         contact={"name": "Source", "url": settings.source_url},
         license_info={"name": "MIT", "identifier": "MIT"},
@@ -520,7 +522,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         html = render_mining(snapshot=service.snapshot_for(chain), settings=settings, mining=snap, history=hist, chains=service.chains())
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
-    @app.api_route("/rates", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
+    @app.api_route("/rates", methods=["GET", "HEAD"], include_in_schema=False)
+    async def rates_moved(request: Request) -> RedirectResponse:
+        """The Market page used to be called Rates: old links, `?range=` kept, go to /market.
+        Keep this for good: the block explorers' price links point at /rates."""
+        query = request.url.query
+        return RedirectResponse("/market" + ("?" + query if query else ""), status_code=301)
+
+    @app.api_route("/rates/ok", methods=["GET", "HEAD"], include_in_schema=False)
+    async def rates_ok_moved() -> RedirectResponse:
+        """The health check moved with the page, to /market/ok."""
+        return RedirectResponse("/market/ok", status_code=301)
+
+    @app.api_route("/market", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
     async def rates_page(chart_range: Annotated[str | None, Query(alias="range")] = None) -> HTMLResponse:
         """The rates collector's output as a page (rates/board.py): the EPIC price and how
         it was made, the coins, every source's health, the currencies, the files, credits.
@@ -528,7 +542,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.chains(), range_=chart_range)
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
-    @app.api_route("/rates/ok", methods=["GET", "HEAD"], response_class=PlainTextResponse, include_in_schema=False)
+    @app.api_route("/market/ok", methods=["GET", "HEAD"], response_class=PlainTextResponse, include_in_schema=False)
     async def rates_ok() -> PlainTextResponse:
         """The rates health check for an external monitor (rates/board.py `check`): 200 `ok`, or 503 with
         one line naming what is wrong. A rates.toml that cannot be read is a 503 too."""
@@ -616,6 +630,65 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Both forms. nginx normalises /api to /api/ because a /api/ prefix location
     # exists, and with only the bare path registered that redirect landed on a 404.
+    rates_files = rates_query.Files(settings.rates_dir)
+
+    def _rates_answer(build: Any, max_age: int = 60) -> Response:
+        """A rates answer from the published files, or its error as JSON."""
+        try:
+            payload = build()
+        except rates_query.QueryError as exc:
+            return json_response({"error": exc.message}, status_code=exc.status)
+        return JSONResponse(payload, headers={"cache-control": f"public, max-age={max_age}", **cors()})
+
+    @app.head("/api/v1/currencies", include_in_schema=False)
+    @app.get("/api/v1/currencies", tags=["rates"], summary="The currencies EPIC is priced in")
+    async def rates_currencies() -> Response:
+        """Every currency with a rate in /api/v1/rates/latest.json: code (lowercase, as the
+        price routes take it), English name, kind (fiat, crypto, metal), symbol and digits."""
+        return _rates_answer(lambda: rates_query.currencies(rates_files), max_age=300)
+
+    @app.head("/api/v1/rates/latest", include_in_schema=False)
+    @app.get("/api/v1/rates/latest", tags=["rates"], summary="latest.json as plain JSON")
+    async def rates_latest() -> Response:
+        """The payload of /api/v1/rates/latest.json, unwrapped: the same figures, readable
+        without decoding a signature envelope. Not signed; wallets verify latest.json."""
+        return _rates_answer(rates_files.latest)
+
+    @app.head("/api/v1/price/epic", include_in_schema=False)
+    @app.get("/api/v1/price/epic", tags=["rates"], summary="EPIC in every currency")
+    async def rates_all() -> Response:
+        """The latest price of 1 EPIC in each currency, keyed by code. `status` is `ok`,
+        `degraded` (a market or source out for 30 minutes or more) or `stale` (no fresh price)."""
+        return _rates_answer(lambda: rates_query.all_prices(rates_files))
+
+    @app.head("/api/v1/price/{base}/{quote}", include_in_schema=False)
+    @app.get("/api/v1/price/{base}/{quote}", tags=["rates"], summary="EPIC in a currency, or a currency in EPIC")
+    async def rates_price(
+        base: str,
+        quote: str,
+        amount: Annotated[str | None, Query(description="Convert this many units of the base, e.g. 250")] = None,
+        at: Annotated[str | None, Query(description="A past time: 2026-11-30, 2026-11-30T14:05:00Z or unix seconds")] = None,
+    ) -> Response:
+        """`/price/epic/eur` is 1 EPIC in euros; `/price/eur/epic` is 1 euro in EPIC. Codes are
+        case-insensitive. `amount` adds `value` = amount × price. `at` answers from the history:
+        the finest series that covers the time (5 minutes for the last day, then 1 hour, 4 hours,
+        1 day), with `time` the start of that bucket and `resolution` its width; 404 when no
+        rate is known then."""
+        def build() -> dict[str, Any]:
+            when = rates_query.parse_at(at, datetime.now(UTC))
+            return rates_query.price(rates_files, base, quote, amount=rates_query.parse_amount(amount), at=when)
+        return _rates_answer(build, max_age=3600 if at is not None else 60)
+
+    @app.head("/api/v1/price/{base}/{quote}/history", include_in_schema=False)
+    @app.get("/api/v1/price/{base}/{quote}/history", tags=["rates"], summary="Price history of a pair")
+    async def rates_history(
+        base: str,
+        quote: str,
+        range_: Annotated[str, Query(alias="range", description="1d (5-minute points), 7d (1 hour), 30d (4 hours), 1y (1 day), all (1 week)")] = "30d",
+    ) -> Response:
+        """One point per step, oldest first; `price` is null where no rate is known."""
+        return _rates_answer(lambda: rates_query.history(rates_files, base, quote, range_), max_age=300)
+
     @app.api_route("/api", methods=["GET", "HEAD"], include_in_schema=False)
     @app.api_route("/api/", methods=["GET", "HEAD"], include_in_schema=False)
     async def api_reference() -> HTMLResponse:

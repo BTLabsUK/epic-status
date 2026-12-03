@@ -76,7 +76,7 @@ def asset_version() -> str:
     cannot change under a running service without a restart, and hashing them on every
     page render would be two file reads per request for an answer that never moves.
 
-    The Rates page's globe (globe.css, globe.js, globe.json) is hashed in for the same
+    The Market page's globe (globe.css, globe.js, globe.json) is hashed in for the same
     reason: its script and its data file must come from the same deployment.
     """
     digest = hashlib.sha256()
@@ -1343,6 +1343,158 @@ def render_api(*, settings: Settings) -> str:
         },
     ]
 
+    # The EPIC price, from the rates collector's files. Shown only where the instance has a
+    # rates directory configured; "signed" only when its files are signed.
+    signed = rates_board.is_signed(settings.rates_dir / "latest.json")
+    rates_endpoints = [
+        {
+            "method": "GET",
+            "path": "/api/v1/price/epic/{code}",
+            "href": "/api/v1/price/epic/eur",
+            "anchor": "price",
+            "tag": "price",
+            "why": "1 EPIC in a currency: the latest price, or the price at a past time.",
+            "params": [
+                {"name": "{code}", "what": "A currency code from /api/v1/currencies, any case: eur, USD, btc, xau."},
+                {"name": "amount=250", "what": "Also convert 250 EPIC: adds `amount` and `value`."},
+                {
+                    "name": "at=2026-11-30",
+                    "what": (
+                        "A past time: a date (midnight UTC), an ISO 8601 time or unix seconds. "
+                        "Answered at 5-minute resolution for the last day, then 1 hour, 4 hours, "
+                        "1 day. 404 when no rate is known then."
+                    ),
+                },
+            ],
+            "caption": "250 EPIC in euros",
+            "example": f"curl -s '{base}/api/v1/price/epic/eur?amount=250'",
+            "returns": (
+                "{\n"
+                '  "pair": "EPIC/EUR", "base": "EPIC", "quote": "EUR",\n'
+                '  "price": 0.910756,\n'
+                '  "as_of": "2026-12-03T13:18:02Z",\n'
+                '  "status": "ok",\n'
+                '  "amount": 250.0, "value": 227.689\n'
+                "}"
+            ),
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/price/{code}/epic",
+            "href": "/api/v1/price/usd/epic",
+            "anchor": "price-inverse",
+            "tag": "price",
+            "why": "1 unit of a currency in EPIC: how much EPIC a dollar or a euro buys.",
+            "params": [
+                {"name": "amount=10", "what": "Convert 10 units of the currency."},
+                {"name": "at=1764547200", "what": "A past time, as above. `time` is the start of the bucket used."},
+            ],
+            "caption": "EPIC for 10 dollars on 1 December",
+            "example": f"curl -s '{base}/api/v1/price/usd/epic?amount=10&at=2026-12-01'",
+            "returns": (
+                "{\n"
+                '  "pair": "USD/EPIC", "base": "USD", "quote": "EPIC",\n'
+                '  "price": 1.00968,\n'
+                '  "at": "2026-12-01T00:00:00Z",\n'
+                '  "time": "2026-12-01T00:00:00Z", "resolution": "1d",\n'
+                '  "amount": 10.0, "value": 10.0968\n'
+                "}"
+            ),
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/price/epic",
+            "anchor": "prices",
+            "tag": "price",
+            "why": (
+                "1 EPIC in every currency at once. `status` is ok, degraded (a market or "
+                "source out for 30 minutes or more) or stale (no fresh price)."
+            ),
+            "params": [],
+            "caption": "Euro and bitcoin",
+            "example": (
+                f"curl -s {base}/api/v1/price/epic \\\n"
+                "  | python3 -c 'import sys,json; p=json.load(sys.stdin)[\"prices\"]; print(p[\"eur\"], p[\"btc\"])'"
+            ),
+            "returns": (
+                "{\n"
+                '  "base": "EPIC",\n'
+                '  "as_of": "2026-12-03T13:18:02Z",\n'
+                '  "status": "ok",\n'
+                '  "prices": { "aed": 3.63545, "btc": 1.90734e-05, "eur": 0.910756, ... }\n'
+                "}"
+            ),
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/currencies",
+            "anchor": "currencies",
+            "tag": "list",
+            "why": "The currencies EPIC is priced in: code, English name, kind (fiat, crypto, metal), symbol, digits.",
+            "params": [],
+            "caption": "How many",
+            "example": f"curl -s {base}/api/v1/currencies | python3 -c 'import sys,json; print(json.load(sys.stdin)[\"count\"])'",
+            "returns": (
+                "{\n"
+                '  "as_of": "2026-12-03T13:18:02Z",\n'
+                '  "count": 163,\n'
+                '  "currencies": [\n'
+                '    { "code": "eur", "name": "Euro", "kind": "fiat", "symbol": "€", "digits": 2 }, ...\n'
+                "  ]\n"
+                "}"
+            ),
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/price/epic/{code}/history",
+            "href": "/api/v1/price/epic/usd/history?range=7d",
+            "anchor": "price-history",
+            "tag": "history",
+            "why": (
+                "The price over time, oldest first. Works the other way round too: "
+                "/api/v1/price/{code}/epic/history. `price` is null where no rate is known."
+            ),
+            "params": [
+                {"name": "range=30d", "what": "1d (5-minute points), 7d (1 hour), 30d (4 hours, the default), 1y (1 day), all (1 week)."},
+            ],
+            "caption": "A week of hourly prices",
+            "example": f"curl -s '{base}/api/v1/price/epic/usd/history?range=7d'",
+            "returns": (
+                "{\n"
+                '  "pair": "EPIC/USD", "range": "7d", "step": 3600,\n'
+                '  "as_of": "2026-12-03T13:15:00Z",\n'
+                '  "points": [\n'
+                '    { "time": "2026-11-26T14:00:00Z", "price": 0.984213 }, ...\n'
+                "  ]\n"
+                "}"
+            ),
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/rates/latest",
+            "anchor": "rates-latest",
+            "tag": "price",
+            "why": (
+                "latest.json as plain JSON: the EPIC price in dollars with its 24-hour volume, "
+                "how many markets it comes from and its status, and `rates`, 1 EPIC in every currency."
+            ),
+            "params": [],
+            "caption": "The whole snapshot",
+            "example": f"curl -s {base}/api/v1/rates/latest",
+            "returns": (
+                "{\n"
+                '  "schema": 1, "serial": 1796303882,\n'
+                '  "issued_at": "2026-12-03T13:20:04Z", "as_of": "2026-12-03T13:18:02Z",\n'
+                '  "expires_at": "2026-12-05T13:20:04Z",\n'
+                '  "epic": { "usd": 0.989911, "as_of": "2026-12-03T13:18:02Z", "change_24h": null,\n'
+                '            "volume_usd_24h": 65204.14, "markets": 2, "status": "ok" },\n'
+                '  "fx_date": "2026-12-03",\n'
+                '  "rates": { "aed": 3.63545, "btc": 1.90734e-05, "eur": 0.910756, ... }\n'
+                "}"
+            ),
+        },
+    ]
+
     etag_example = (
         f"etag=$(curl -sI {base}/api/v1/status.json | grep -i ^etag | cut -d' ' -f2)\n"
         f"curl -s -o /dev/null -w '%{{http_code}}\\n' \\\n"
@@ -1355,7 +1507,21 @@ def render_api(*, settings: Settings) -> str:
     # and the environment uses StrictUndefined, so the first missing key is a 500 rather
     # than a blank in the markup. Passing four variables by hand is how /api went down.
     context = _base_context(None, settings)
-    context.update(endpoints=endpoints, etag_example=etag_example)
+    # The collector's files. Signed, each is a DSSE envelope with the figures base64-encoded
+    # inside: unreadable in a browser, so each names the plain-JSON route with the same figures.
+    rates_files = [
+        {"path": "/api/v1/rates/latest.json", "what": "The latest prices", "plain": "/api/v1/rates/latest",
+         "href": "/api/v1/rates/latest"},
+        {"path": "/api/v1/rates/currencies.json", "what": "Currency names, symbols and digits", "plain": "/api/v1/currencies",
+         "href": "/api/v1/currencies"},
+        {"path": "/api/v1/rates/history/{code}.json", "what": "Five ranges, 1 day to all",
+         "plain": "/api/v1/price/epic/{code}/history", "href": "/api/v1/price/epic/eur/history"},
+        {"path": "/api/v1/rates/daily/{code}.json", "what": "One point a day from the first stored day",
+         "plain": "/api/v1/price/epic/{code}?at={date}", "href": "/api/v1/price/epic/eur?at=2026-01-01"},
+    ]
+
+    context.update(endpoints=endpoints, rates_endpoints=rates_endpoints, rates_files=rates_files,
+                   rates_signed=signed, etag_example=etag_example)
     return _environment().get_template("api.html").render(**context)
 
 
@@ -1602,7 +1768,7 @@ def render_rates(
     now: datetime | None = None,
     range_: str | None = None,
 ) -> str:
-    """The Rates page (rates/board.py): the collector's price, sources and files.
+    """The Market page (rates/board.py): the collector's price, sources and files.
 
     `range_` is the chart range from `?range=`. The rates config gives the exchanges' coin
     lists; a config that cannot be read leaves the page up, without the venue denominators."""

@@ -39,7 +39,6 @@ class Rules(_Strict):
     max_trade_age_s: float
     min_volume_usd: float
     usdt_peg_tolerance: float
-    xmr_leg_tolerance: float
     outlier_mad: float
     outlier_min: float
     split: float
@@ -49,6 +48,7 @@ class Rules(_Strict):
     window: int
     window_max_age_s: float
     stale_s: float
+    outage_s: float = 1800.0
 
 
 class Epic(_Strict):

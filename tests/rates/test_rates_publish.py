@@ -127,6 +127,9 @@ def test_history_series_fiat_and_crypto(conn: sqlite3.Connection) -> None:
     assert btc["1d"]["v"][-2] is None                    # no coin price in that bucket
     allv = usd["all"]["v"]
     assert allv[-1] == 1.0 and usd["all"]["start"] % 604800 == 0
+    daily = publish.history_series(conn, "eur", "fiat", NOW, series=publish.DAILY)
+    assert set(daily) == {"all"} and daily["all"]["step"] == 86400
+    assert len(daily["all"]["v"]) == 10 and daily["all"]["v"] == days[-10:]   # from the first stored day
 
 
 def test_history_payload(conn: sqlite3.Connection) -> None:

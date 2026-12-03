@@ -92,7 +92,7 @@
     {% if rates_price %}
     <div class="fact fact-price">
       <dt>EPIC</dt>
-      <dd><a href="/rates">{{ rates_price.price }}</a>{% if rates_price.change %}<span class="denom"> {{ rates_price.change }}</span>{% endif %}</dd>
+      <dd><a href="/market">{{ rates_price.price }}</a>{% if rates_price.change %}<span class="denom"> {{ rates_price.change }}</span>{% endif %}</dd>
       {% if rates_price.status != 'ok' %}<small>{{ rates_price.status | capitalize }}</small>{% endif %}
     </div>
     {% endif %}

@@ -39,7 +39,6 @@ max_spread = 0.10            # (ask - bid) / mid
 max_trade_age_s = 21600      # no trade for 6 h: the market is frozen, dropped
 min_volume_usd = 500.0       # 24 h volume
 usdt_peg_tolerance = 0.005   # USDT counts as USD unless it is further off than this
-xmr_leg_tolerance = 0.03     # venue XMR/USDT vs the majors' XMR/USD
 outlier_mad = 5.0            # with >= 3 markets: drop beyond max(5 x MAD, 10 %) of the median
 outlier_min = 0.10
 split = 0.10                 # 2 markets further apart than this: the larger one, degraded
@@ -49,6 +48,7 @@ jump_runs = 3                # ...must hold this many runs in a row
 window = 5                   # publish the median of the last 5 results
 window_max_age_s = 900       # results older than this leave the window
 stale_s = 1800               # no valid market for this long: status stale
+outage_s = 1800              # warn only after this long: too few markets, a market out, a source silent
 
 # ---- Sources --------------------------------------------------------------------------
 [sources.nonkyc]

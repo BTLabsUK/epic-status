@@ -3,8 +3,8 @@
 Per market (`evaluate`): the price is the last trade clamped to [bid, ask], or the mid
 when the last trade is older than 15 min. A market is dropped when inactive or paused,
 when its spread is over 10 %, its last trade over 6 h old, or its 24 h volume under
-$500. USDT counts as USD unless it is more than 0.5 % off; an XMR pair converts through
-the venue's XMR/USDT, which must be within 3 % of the majors' XMR/USD.
+$500. USDT counts as USD unless it is more than 0.5 % off; an XMR pair converts with the
+majors' XMR/USD, or with the venue's own XMR/USDT when the majors have no XMR price.
 
 Across markets (`combine`): with 3 or more, drop those beyond max(5 x MAD, 10 %) from
 the median; with exactly 2 more than 10 % apart, use the one with more volume and mark
@@ -13,7 +13,11 @@ weight when 3 or more remain.
 
 Over time (`step`): a move of more than 25 % from the published price must hold for 3
 runs in a row; the published price is the median of the last 5 results; with no valid
-market the last price stays, degraded, and stale after 30 min.
+market the last price stays, and is stale after 30 min.
+
+Warnings are for outages, not for a minute's wobble: the status is `degraded` only once the
+price has rested on fewer markets (or on two that disagree) for `outage_s` (30 min) in a row,
+and each market carries how long it has been out of the price, so the page can do the same.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ class Verdict:
     usd: float | None
     volume_usd: float | None
     reason: str | None          # None: accepted
-    note: str | None = None     # accepted with a remark, e.g. "xmr_unchecked"
+    note: str | None = None     # accepted with a remark, e.g. "xmr_via_leg"
     spread: float | None = None
     age_s: float | None = None
     used: bool = False
@@ -106,16 +110,16 @@ def evaluate(
     elif market.quote == "USDT":
         usd = price * usdt_factor(majors, rules)
     elif market.quote == "XMR":
-        leg = legs.get(market.via or "")
-        leg_price = _quote_price(leg, now, rules)[0] if leg else None
-        if leg_price is None:
-            return Verdict(market.id, None, None, "xmr_leg_invalid", spread=spread, age_s=age)
-        xmr_usd = leg_price * usdt_factor(majors, rules)
-        ref = majors.get("XMR")
-        if ref is None:
-            note = "xmr_unchecked"
-        elif abs(xmr_usd / ref - 1) > rules.xmr_leg_tolerance:
-            return Verdict(market.id, None, None, "xmr_leg_off", spread=spread, age_s=age)
+        # The majors' XMR/USD is the robust price. The venue's thin XMR/USDT book wanders a few
+        # percent from it all the time; it is only the fallback when the majors have no XMR.
+        xmr_usd = majors.get("XMR")
+        if xmr_usd is None:
+            leg = legs.get(market.via or "")
+            leg_price = _quote_price(leg, now, rules)[0] if leg else None
+            if leg_price is None:
+                return Verdict(market.id, None, None, "xmr_leg_invalid", spread=spread, age_s=age)
+            xmr_usd = leg_price * usdt_factor(majors, rules)
+            note = "xmr_via_leg"
         usd = price * xmr_usd
     else:
         return Verdict(market.id, None, None, "unknown_quote", spread=spread, age_s=age)
@@ -202,10 +206,13 @@ class EpicState:
     last_good: float | None = None   # ts of the last run with a valid market
     markets: int = 0
     volume_usd: float = 0.0
+    short_since: float | None = None  # ts since when the price has rested on too few markets
+    out_since: dict[str, float] = field(default_factory=dict)  # market id: ts it left the price
 
     def to_json(self) -> dict[str, Any]:
         return {"window": self.window, "pending": self.pending, "published": self.published,
-                "last_good": self.last_good, "markets": self.markets, "volume_usd": self.volume_usd}
+                "last_good": self.last_good, "markets": self.markets, "volume_usd": self.volume_usd,
+                "short_since": self.short_since, "out_since": self.out_since}
 
     @classmethod
     def from_json(cls, d: dict[str, Any] | None) -> EpicState:
@@ -216,6 +223,8 @@ class EpicState:
             pending=[(float(t), float(p)) for t, p in d.get("pending", [])],
             published=d.get("published"), last_good=d.get("last_good"),
             markets=int(d.get("markets", 0)), volume_usd=float(d.get("volume_usd", 0.0)),
+            short_since=d.get("short_since"),
+            out_since={str(k): float(v) for k, v in (d.get("out_since") or {}).items()},
         )
 
 
@@ -227,25 +236,38 @@ class Published:
     markets: int
     volume_usd: float
     held: bool           # a jump is waiting for confirmation
+    out_s: dict[str, float] = field(default_factory=dict)  # market id: seconds out of the price
 
 
 def step(state: EpicState, combined: Combined, now: float, rules: Rules) -> tuple[Published, EpicState]:
     s = EpicState(list(state.window), list(state.pending), state.published, state.last_good,
-                  state.markets, state.volume_usd)
+                  state.markets, state.volume_usd, state.short_since, dict(state.out_since))
+    for v in combined.verdicts:
+        if v.used:
+            s.out_since.pop(v.id, None)
+        else:
+            s.out_since.setdefault(v.id, now)
+    ids = {v.id for v in combined.verdicts}
+    s.out_since = {k: t for k, t in s.out_since.items() if k in ids}
+    out_s = {k: now - t for k, t in s.out_since.items()}
     raw = combined.usd
+    if raw is None or combined.degraded:
+        s.short_since = s.short_since if s.short_since is not None else now
+    else:
+        s.short_since = None
+    status = "degraded" if s.short_since is not None and now - s.short_since >= rules.outage_s else "ok"
     if raw is None:
         s.pending = []
         stale = s.last_good is None or now - s.last_good > rules.stale_s
-        return Published(s.published, "stale" if stale else "degraded", s.last_good, 0,
-                         0.0, False), s
+        return Published(s.published, "stale" if stale else status, s.last_good, 0,
+                         0.0, False, out_s), s
     s.last_good = now
     s.markets, s.volume_usd = combined.markets, combined.volume_usd
-    status = "degraded" if combined.degraded else "ok"
     ref = s.published
     if ref is not None and abs(raw / ref - 1) > rules.jump:
         s.pending.append((now, raw))
         if len(s.pending) < rules.jump_runs:
-            return Published(ref, "degraded", now, combined.markets, combined.volume_usd, True), s
+            return Published(ref, status, now, combined.markets, combined.volume_usd, True, out_s), s
         s.window = s.pending[-rules.window:]
         s.pending = []
     else:
@@ -253,7 +275,7 @@ def step(state: EpicState, combined: Combined, now: float, rules: Rules) -> tupl
         s.window.append((now, raw))
     s.window = [(t, p) for t, p in s.window if now - t <= rules.window_max_age_s][-rules.window:]
     s.published = statistics.median(p for _, p in s.window)
-    return Published(s.published, status, now, combined.markets, combined.volume_usd, False), s
+    return Published(s.published, status, now, combined.markets, combined.volume_usd, False, out_s), s
 
 
 def majors_median(by_venue: dict[str, dict[str, float]]) -> dict[str, tuple[float, int]]:

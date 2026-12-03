@@ -31,6 +31,10 @@ SERIES = (
     ("all", 604800, None, store.RES_1D),
 )
 
+#: daily/<code>.json: one point a day from the first stored day, for past-rate lookups
+#: (a wallet's CSV export). Named "all" so a reader of history files reads it unchanged.
+DAILY = (("all", 86400, None, store.RES_1D),)
+
 
 def sig(x: float, digits: int = 6) -> float:
     """`x` to `digits` significant digits."""
@@ -172,13 +176,16 @@ class Converter:
 
 
 def history_series(conn: sqlite3.Connection, code: str, kind: str, now: datetime,
-                   epic_cache: dict[tuple[int, int], dict[int, float]] | None = None) -> dict[str, Any]:
+                   epic_cache: dict[tuple[int, int], dict[int, float]] | None = None,
+                   series: tuple[tuple[str, int, int | None, int], ...] = SERIES) -> dict[str, Any]:
+    """EPIC in `code` for each series (SERIES for history/, DAILY for daily/); None where
+    no rate is known."""
     conv = Converter(conn, code, kind)
     now_s = int(now.timestamp())
     first_day = store.first_ts(conn, store.RES_1D, "epic")
     out: dict[str, Any] = {}
     cache = epic_cache if epic_cache is not None else {}
-    for name, step, points, res in SERIES:
+    for name, step, points, res in series:
         end = now_s - now_s % step
         if points is None:
             start = (first_day - first_day % step) if first_day is not None else end

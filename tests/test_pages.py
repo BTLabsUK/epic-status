@@ -138,9 +138,9 @@ def test_board_shows_the_epic_price_linked_to_rates(snapshot: Snapshot, tmp_path
     (tmp_path / "health.json").write_text(json.dumps(
         {"epic": {"usd": 0.98113, "status": "degraded", "change_24h": -0.0123}}))
     html = render_board(snapshot=snapshot, settings=Settings(rates_dir=tmp_path))
-    assert re.search(r'<dt>EPIC</dt>\s*<dd><a href="/rates">\$0\.9811</a><span class="denom"> -1\.2%</span>', html)
+    assert re.search(r'<dt>EPIC</dt>\s*<dd><a href="/market">\$0\.9811</a><span class="denom"> -1\.2%</span>', html)
     assert "<small>Degraded</small>" in html
-    assert 'href="/rates"' in html
+    assert 'href="/market"' in html
     empty = render_board(snapshot=snapshot, settings=Settings(rates_dir=tmp_path / "none"))
     assert "<dt>EPIC</dt>" not in empty
 
@@ -152,6 +152,15 @@ def test_api_reference_renders() -> None:
     assert "<html" in html
     assert "/api/v1/status.json" in html
     assert "/api/v1/nodes.json" in html
+    assert 'id="rates"' in html and "<h2>Rates</h2>" in html
+    for path in ("/api/v1/price/epic/{code}", "/api/v1/price/{code}/epic", "/api/v1/currencies",
+                 "/api/v1/price/epic/{code}/history", "/api/v1/rates/latest", "/api/v1/rates/latest.json"):
+        assert f"<code>{path}</code>" in html, path
+    assert 'href="/api/v1/price/epic/eur"' in html
+    # The readable routes lead; the collector's files follow the general routes, each with
+    # a link to the plain-JSON route carrying the same figures.
+    assert html.index('id="rates"') < html.index("<h2>Routes</h2>") < html.index('id="rates-files"')
+    assert '<a href="/api/v1/rates/latest"><code>/api/v1/rates/latest</code></a>' in html
 
 
 def test_history_renders(snapshot: Snapshot) -> None:

@@ -1,4 +1,4 @@
-/* The globe on the Rates page: what 1 EPIC costs, pinned where each currency is used.
+/* The globe on the Market page: what 1 EPIC costs, pinned where each currency is used.
  *
  * A dotted sphere on a 2D canvas, turning slowly, with a few small labels at a time. The
  * labels are DOM (flag, code, price) so they take the page's type and theme; the canvas

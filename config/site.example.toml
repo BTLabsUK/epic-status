@@ -53,9 +53,9 @@ payload_type = "application/vnd.example.public+json"
 entry_id = "example"              # the donations[].id whose Epicbox address is read
 
 # --- Rates. All optional. With no signing key the collector writes plain JSON and the
-# Rates page says so.
+# Market page says so.
 [rates]
 source_id = "example-status"      # the "source" field of the legacy price.json
 user_agent = "example-status-rates/1"
-key_name = "the Example rates key" # how the Rates page names the key
+key_name = "the Example rates key" # how the Market page names the key
 keyring = "rates-keyring.json"     # public keys for `epic-status rates verify`

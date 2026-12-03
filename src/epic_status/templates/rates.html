@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set page = 'rates' %}
-{% block title %}Rates — {{ site_name }}{% endblock %}
+{% block title %}Market — {{ site_name }}{% endblock %}
 
 {#
   The rates collector, as a page (rates/board.py builds every value; this file only loops
@@ -50,7 +50,7 @@
 <section class="hero tone-{{ h.tone }}{% if r.world %} has-qc{% endif %} rt-hero" aria-labelledby="verdict">
   <div class="hero-main">
     {# No headline: the price leads. The state is the dot and the one line beside it. #}
-    <h1 class="sr-only" id="verdict">Rates</h1>
+    <h1 class="sr-only" id="verdict">Market</h1>
     <dl class="hero-facts rt-hero-facts{% if h.change %} has-change{% endif %}">
       <div class="fact fact-lead{% if h.old %} is-old{% endif %}">
         <dt>1 EPIC</dt><dd>{{ h.price }}</dd>

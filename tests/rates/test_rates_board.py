@@ -1,4 +1,4 @@
-"""The board's side of the rates: the problem thresholds, the monitor check at /rates/ok,
+"""The board's side of the rates: the problem thresholds, the monitor check at /market/ok,
 the Rates page and the board's price line."""
 
 from __future__ import annotations
@@ -103,6 +103,35 @@ def test_error_words() -> None:
     assert m[0]["word"] == "No answer" and m[0]["sub"] == "" and m[0]["state"] == "down"
 
 
+def test_a_market_warns_only_after_the_outage_threshold() -> None:
+    def row(**m: Any) -> dict[str, Any]:
+        return board._markets({"markets_detail": [{"id": "nonkyc:EPIC_XMR", "used": False, **m}]})[0]
+    brief = row(reason="spread", out_s=180)
+    assert (brief["state"], brief["word"], brief["sub"]) == ("healthy", "Trading", "Not in the price for 3 min")
+    assert not brief["spread_off"]
+    assert row(reason=None, out_s=1799)["state"] == "healthy"          # no answer, briefly
+    long = row(reason="spread", out_s=board.OUTAGE_S)
+    assert (long["state"], long["word"], long["sub"]) == ("degraded", "Left out", "Spread too wide")
+    assert long["spread_off"]
+    assert row(reason=None, out_s=1800)["state"] == "down"
+    assert row(reason="spread")["state"] == "degraded"                 # no out_s: an older file
+    used = board._markets({"markets_detail": [{"id": "nonkyc:EPIC_XMR", "used": True, "note": "xmr_via_leg"}]})[0]
+    assert (used["word"], used["sub"]) == ("Trading", "XMR via the exchange")
+
+
+def test_a_source_fails_only_after_the_outage_threshold() -> None:
+    def src(**s: Any) -> dict[str, Any]:
+        h = {"sources": [{"id": "kraken", "kind": "crypto", "ok": False, "last_error": "ReadTimeout", **s}]}
+        return board._sources(h, None)[0]
+    seen = fmt_ts(NOW - timedelta(minutes=5))
+    assert src(last_ok=seen, failing_s=300)["ok"]
+    assert src(last_ok=seen, failing_s=300)["why"] == ""
+    down = src(last_ok=seen, failing_s=1800)
+    assert not down["ok"] and down["why"] == "Timed out"
+    assert not src(last_ok=seen)["ok"]                    # no failing_s: an older file
+    assert not src(failing_s=60)["ok"]                    # never answered
+
+
 def _settings(tmp_path: Path, out: Path) -> Settings:
     return Settings(db=tmp_path / "s.db", prober_id="t", rates_dir=out)
 
@@ -127,7 +156,7 @@ def two_markets(used: int) -> dict[str, Any]:
     return {"markets_detail": [
         {"id": "nonkyc:EPIC_USDT", "usd": 0.98, "used": True, "volume_usd": 900},
         {"id": "nonkyc:EPIC_XMR", "usd": 0.97, "used": used > 1, "volume_usd": 100,
-         "reason": None if used > 1 else "xmr_leg_off"}]}
+         "reason": None if used > 1 else "split"}]}
 
 
 def test_verdict_order(tmp_path: Path) -> None:
@@ -201,7 +230,7 @@ async def test_rates_page_after_a_collector_run(tmp_path: Path, runner: Runner, 
     await runner()
     html = render_rates(snapshot=None, settings=_settings(tmp_path, paths.out), now=NOW + timedelta(seconds=30))
     _csp_safe(html)
-    assert 'aria-current="page">Rates' in html
+    assert '<a href="/market" aria-current="page">Market</a>' in html
     assert "<b>EPIC/USDT</b><span>NonKYC</span>" in html and "<b>EPIC/XMR</b>" in html
     assert re.search(r'class="hero tone-(ok|warn) has-qc rt-hero"', html)
     assert re.search(r"\$0\.9\d{3}", html)
@@ -277,7 +306,7 @@ def test_page_with_a_chart_and_notes(tmp_path: Path) -> None:
     h = health(fx={"date": "2026-12-02", "currencies": 160, "sources": {"frankfurter": 150, "nbp": 10},
                    "old": {"ars": 9}, "notes": {"NGN": "held: 25% jump"}},
                epic={"usd": 0.98, "status": "degraded", "held": True, "markets": 1, "markets_detail": [
-                   {"id": "nonkyc:EPIC_XMR", "usd": None, "used": False, "reason": "xmr_leg_off"}]},
+                   {"id": "nonkyc:EPIC_XMR", "usd": None, "used": False, "reason": "split"}]},
                sources=[{"id": "nonkyc", "kind": "epic", "ok": True, "last_ok": fmt_ts(NOW), "age_s": 40},
                         {"id": "ecb", "kind": "fx", "ok": False, "last_error": "HTTP 429",
                          "backoff_until": fmt_ts(NOW + timedelta(minutes=20))},
@@ -290,7 +319,7 @@ def test_page_with_a_chart_and_notes(tmp_path: Path) -> None:
     assert '<a href="?range=7d#rt-price" aria-current="true">' in html
     assert '<span aria-disabled="true" title="Not enough history yet">' in html
     assert "A large price move is waiting for confirmation." in html
-    assert "<b>Left out</b><span>XMR price off</span>" in html
+    assert "<b>Left out</b><span>Price too far from the other</span>" in html
     assert "European Central Bank is not answering." in html
     assert "Rate limited, paused until 09:40 UTC" in html and "HTTP 429</" not in html
     assert "<b>10 currencies</b>" in html and "<b>Check only</b>" in html     # NBP counted, ECB not
@@ -306,13 +335,23 @@ async def test_rates_route_takes_a_range(tmp_path: Path) -> None:
                               rates_dir=out))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as c:
         for q, want in (("", "30d"), ("?range=1y", "1y"), ("?range=nope", "30d"), ("?range=" + "x" * 500, "30d")):
-            r = await c.get("/rates" + q)
+            r = await c.get("/market" + q)
             assert r.status_code == 200, q
             assert f'<a href="?range={want}#rt-price" aria-current="true">' in r.text, q
             _csp_safe(r.text)
 
 
-# ---------------------------------------------------------------------------- /rates/ok
+async def test_the_old_rates_paths_redirect_to_market(tmp_path: Path) -> None:
+    app = create_app(Settings(db=tmp_path / "s.db", prober_id="t", targets_file=tmp_path / "t.toml",
+                              rates_dir=tmp_path / "out"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as c:
+        for old, new in (("/rates", "/market"), ("/rates?range=1y", "/market?range=1y"), ("/rates/ok", "/market/ok")):
+            r = await c.get(old)
+            assert r.status_code == 301, old
+            assert r.headers["location"] == new, old
+
+
+# ---------------------------------------------------------------------------- /market/ok
 
 def _write_out(out: Path, *, files_age_s: float = 0, latest_age_s: float | None = None,
                **over: Any) -> None:
@@ -333,7 +372,7 @@ async def _get_ok(tmp_path: Path, out: Path) -> httpx.Response:
     app = create_app(Settings(db=tmp_path / "s.db", prober_id="t", targets_file=tmp_path / "t.toml",
                               rates_dir=out))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as c:
-        return await c.get("/rates/ok")
+        return await c.get("/market/ok")
 
 
 async def test_rates_ok_healthy(tmp_path: Path) -> None:

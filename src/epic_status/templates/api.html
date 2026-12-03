@@ -17,24 +17,11 @@
   /api/openapi.json for anything that wants to generate a client.
 #}
 
-{% block content %}
-<div class="page-head">
-  <h1>API</h1>
-</div>
-
-<!-- ------------------------------------------------------------------ routes -->
-<section class="group">
-  <div class="group-head">
-    <h2>Routes</h2>
-    <span class="group-count">{{ endpoints | length }} of them · v1 · no key</span>
-  </div>
-
-  <div class="routes">
-    {% for e in endpoints %}
+{% macro route(e) %}
     <article class="route" id="{{ e.anchor }}">
       <div class="route-head">
         <span class="verb verb-{{ e.method | lower }}">{{ e.method }}</span>
-        <h3><a href="{{ e.path }}"><code>{{ e.path }}</code></a></h3>
+        <h3><a href="{{ e.get('href', e.path) }}"><code>{{ e.path }}</code></a></h3>
         {% if e.tag %}<span class="route-tag">{{ e.tag }}</span>{% endif %}
       </div>
       <p class="route-why">{{ e.why }}</p>
@@ -59,8 +46,56 @@
         </figure>
       </div>
     </article>
-    {% endfor %}
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>API</h1>
+</div>
+
+<!-- ------------------------------------------------------------------ rates -->
+<section class="group" id="rates">
+  <div class="group-head">
+    <h2>Rates</h2>
+    <span class="group-count">the EPIC price · plain JSON · no key</span>
   </div>
+  <div class="routes">
+    {% for e in rates_endpoints %}{{ route(e) }}{% endfor %}
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ routes -->
+<section class="group">
+  <div class="group-head">
+    <h2>Routes</h2>
+    <span class="group-count">{{ endpoints | length }} of them · v1 · no key</span>
+  </div>
+
+  <div class="routes">
+    {% for e in endpoints %}{{ route(e) }}{% endfor %}
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ rates files -->
+<section class="group" id="rates-files">
+  <div class="group-head">
+    <h2>{% if rates_signed %}Signed files (for wallets){% else %}Rates files{% endif %}</h2>
+    <span class="group-count">the source of the rates routes</span>
+  </div>
+  <p class="prose prose-tight">
+    {% if rates_signed %}Each file is an Ed25519 signature envelope (DSSE) for wallets to verify: the figures are
+    base64-encoded inside its <code>payload</code>, so a browser shows a block of letters. The same figures as
+    plain JSON are at the link beside each file.{% else %}The collector's files, plain JSON; the routes above
+    give the same figures in a friendlier shape.{% endif %}
+  </p>
+  <dl class="params">
+    {% for f in rates_files %}
+    <div>
+      <dt><code>{{ f.path }}</code></dt>
+      <dd>{{ f.what }} &middot; readable: <a href="{{ f.href }}"><code>{{ f.plain }}</code></a></dd>
+    </div>
+    {% endfor %}
+  </dl>
 </section>
 
 <!-- ------------------------------------------------------------------ caching -->
