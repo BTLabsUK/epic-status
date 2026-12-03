@@ -12,32 +12,51 @@ from typing import Annotated
 import typer
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from ..btlabs_public import Rejected, load_keyring
 from ..config import settings as get_settings
+from ..signed_public import Rejected, load_keyring
 from . import backfill as backfill_mod
 from . import collect as collect_mod
 from . import meta as meta_mod
 from . import sign, store
+from .config import RatesConfig
 from .config import load as load_config
 from .http import FetchError, Fetcher, build_client
 
-RATES_KEYRING = Path(__file__).resolve().parents[1] / "keys" / "rates-keyring.json"
-
 app = typer.Typer(add_completion=False, no_args_is_help=True,
-                  help="BT Labs rates: collect prices, publish the signed files under /api/v1/rates/.")
+                  help="Rates: collect prices, publish the files under /api/v1/rates/ (signed when a key is set).")
 
 
-def _key(path: Path | None) -> Ed25519PrivateKey:
-    p = path or get_settings().rates_key or sign.default_key_path()
+def _key(path: Path | None) -> Ed25519PrivateKey | None:
+    """The signing key, or None: the files are then written as plain JSON.
+
+    A key named explicitly (`--key`, `EPIC_STATUS_RATES_KEY`) must load, never silently
+    skipped. With none named, the systemd credential is used if it exists. No key at all is
+    an error when the instance requires signing (`EPIC_STATUS_RATES_REQUIRE_SIGNING`)."""
+    settings = get_settings()
+    p = path or settings.rates_key
     if p is None:
-        typer.echo("no signing key: pass --key, set EPIC_STATUS_RATES_KEY, or run under "
-                   "systemd with LoadCredential=signing.key", err=True)
-        raise typer.Exit(2)
+        default = sign.default_key_path()
+        p = default if default is not None and default.exists() else None
+    if p is None:
+        if settings.rates_require_signing:
+            typer.echo("no signing key and signing is required: pass --key, set EPIC_STATUS_RATES_KEY, "
+                       "or run under systemd with LoadCredential=signing.key", err=True)
+            raise typer.Exit(2)
+        logging.getLogger(__name__).warning("no signing key: publishing unsigned files")
+        return None
     try:
         return sign.load_key(p)
     except sign.SigningKeyError as exc:
         typer.echo(f"signing key: {exc}", err=True)
         raise typer.Exit(2) from None
+
+
+def _with_site_agent(cfg: RatesConfig) -> RatesConfig:
+    """The site file's user agent, when it has one, replaces the one in rates.toml."""
+    agent = get_settings().site.rates.user_agent
+    if not agent:
+        return cfg
+    return cfg.model_copy(update={"http": cfg.http.model_copy(update={"user_agent": agent})})
 
 
 @app.command()
@@ -52,9 +71,10 @@ def collect(
     """One run: fetch what is due, aggregate, store, write the files."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     s = get_settings()
-    cfg = load_config(config or s.rates_config)
+    cfg = _with_site_agent(load_config(config or s.rates_config))
     signing_key = _key(key)
-    paths = collect_mod.Paths(db=db or s.rates_db, out=out or s.rates_dir, price=price or s.rates_price_file)
+    paths = collect_mod.Paths(db=db or s.rates_db, out=out or s.rates_dir, price=price or s.rates_price_file,
+                              source_id=s.site.rates.source_id)
     meta = meta_mod.load_extract()
 
     async def go() -> collect_mod.RunResult:
@@ -89,7 +109,7 @@ def backfill(
 ) -> None:
     """Seed the history once (safe to repeat: never overwrites live data)."""
     s = get_settings()
-    cfg = load_config(config or s.rates_config)
+    cfg = _with_site_agent(load_config(config or s.rates_config))
     first = date.fromisoformat(since)
     today = datetime.now(UTC).date()
 
@@ -134,7 +154,7 @@ def build_meta(
 @app.command()
 def keygen(
     out: Annotated[Path, typer.Option(help="Directory for <label>.key and <label>.pub.json.")],
-    label: Annotated[str, typer.Option(help="Key label.")] = "btlabs-rates-test",
+    label: Annotated[str, typer.Option(help="Key label.")] = "rates-test",
     rank: Annotated[int, typer.Option(help="Rank in the keyring (1 online, 2 revoke).")] = 1,
 ) -> None:
     """Make an Ed25519 signing key (private part mode 0600) and its keyring entry."""
@@ -149,11 +169,15 @@ def keygen(
 @app.command()
 def verify(
     directory: Annotated[Path, typer.Argument(help="An output dir (latest.json, currencies.json, history/).")],
-    keyring: Annotated[Path, typer.Option(help="Keyring JSON (default: the production rates keyring).")]
-    = RATES_KEYRING,
+    keyring: Annotated[Path | None, typer.Option(help="Keyring JSON (default: [rates].keyring of the "
+                                                      "site file).")] = None,
 ) -> None:
     """Check every signed file as the app does (FORMAT.md §5)."""
-    ring = load_keyring(keyring)
+    ring_path = keyring or get_settings().site.rates.keyring
+    if ring_path is None:
+        typer.echo("no keyring: pass --keyring or set [rates].keyring in the site file", err=True)
+        raise typer.Exit(2)
+    ring = load_keyring(ring_path)
     now = datetime.now(UTC)
     files = [(directory / "latest.json", sign.RATES_TYPE), (directory / "currencies.json", sign.CURRENCIES_TYPE)]
     files += [(p, sign.HISTORY_TYPE) for p in sorted((directory / "history").glob("*.json"))]

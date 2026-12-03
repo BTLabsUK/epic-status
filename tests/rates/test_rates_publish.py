@@ -82,9 +82,9 @@ def test_latest_payload_shape() -> None:
 def test_legacy_price_shape() -> None:
     rates = {"usd": 0.98, "eur": 0.9, "btc": 1.7e-05, "xau": 0.0003}
     body = json.loads(publish.legacy_price(now=NOW, epic_as_of=NOW - timedelta(minutes=1), rates=rates,
-                                           codes=("usd", "eur", "btc", "jpy")))
+                                           codes=("usd", "eur", "btc", "jpy"), source="example"))
     assert body == {
-        "schema": 1, "coin": "epic-cash", "source": "btlabs",
+        "schema": 1, "coin": "epic-cash", "source": "example",
         "updated_at": "2026-12-03T09:20:00Z", "source_updated_at": "2026-12-03T09:19:00Z",
         "prices": {"usd": 0.98, "eur": 0.9, "btc": 1.7e-05},
     }
@@ -133,3 +133,12 @@ def test_history_payload(conn: sqlite3.Connection) -> None:
     p = publish.history_payload(serial=1, now=NOW, days=7, code="eur", series={})
     assert p["expires_at"] == (NOW + timedelta(days=7)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert p["code"] == "eur" and p["schema"] == 1
+
+
+def test_sign_to_without_a_key_writes_the_bare_payload(tmp_path: Path) -> None:
+    from epic_status.rates.publish import sign_to
+
+    target = tmp_path / "latest.json"
+    size = sign_to(target, {"serial": 1, "rates": {"usd": 1.0}}, "application/vnd.example+json", None)
+    assert json.loads(target.read_bytes()) == {"serial": 1, "rates": {"usd": 1.0}}
+    assert size == target.stat().st_size

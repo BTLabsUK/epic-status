@@ -17,6 +17,7 @@ from epic_status.models import Kind, Source
 from epic_status.probes.epicbox import domain_is_addressable
 
 REGISTRY = Path(__file__).resolve().parents[1] / "config" / "targets.toml"
+OURS = Path(__file__).resolve().parents[1] / "config" / "btlabs" / "targets.toml"
 
 
 @pytest.fixture(scope="module")
@@ -74,7 +75,13 @@ def test_epicbox_hostnames_are_addressable(seeds: list) -> None:
         assert domain_is_addressable(t.display_host), t.slug
 
 
-def test_a_seed_is_flagged_as_verified(seeds: list) -> None:
+def test_the_shared_registry_names_no_operator_of_its_own(seeds: list) -> None:
+    """`config/targets.toml` is what every instance starts from: nobody's own servers are in it."""
+    assert not [t.slug for t in seeds if t.operator == "btlabs"]
+    assert "btlabs" not in REGISTRY.read_text().lower()
+
+
+def test_a_seed_is_flagged_as_verified() -> None:
     """Listing your own infrastructure on a page you control without saying so reads
     as promotion.
 
@@ -83,6 +90,7 @@ def test_a_seed_is_flagged_as_verified(seeds: list) -> None:
     because order here is an artefact of which section of the TOML an entry sits in, not
     a fact worth pinning.
     """
+    seeds = load_seed_targets(REGISTRY, OURS)
     mine = sorted(t.slug for t in seeds if t.verified and t.operator == "btlabs")
     assert mine == [
         "epicbox.btlabs.uk",
@@ -94,6 +102,44 @@ def test_a_seed_is_flagged_as_verified(seeds: list) -> None:
     # rows were verified by hand on the live board. Nothing else in the file is.
     others = sorted(t.slug for t in seeds if t.verified and t.operator != "btlabs")
     assert others == ["epicmail.epiccash.com", "epicmail.epicnet.us"]
+
+
+def test_our_extra_file_adds_four_rows_after_the_shared_ones(seeds: list) -> None:
+    both = load_seed_targets(REGISTRY, OURS)
+    assert [t.slug for t in both[: len(seeds)]] == [t.slug for t in seeds]
+    extra = both[len(seeds):]
+    assert [t.slug for t in extra] == [
+        "node.btlabs.uk", "floo-node.btlabs.uk", "epicbox.btlabs.uk", "epicmail.btlabs.uk"
+    ]
+    assert all(t.verified for t in extra)
+    assert {t.slug: t.label for t in extra}["epicbox.btlabs.uk"] == "BT Labs Epicbox"
+
+
+def test_an_extra_file_may_not_repeat_a_shared_slug(tmp_path: Path) -> None:
+    extra = tmp_path / "extra.toml"
+    extra.write_text(
+        '[[node]]\nslug = "node.epiccash.com"\ndisplay_host = "x.example"\nendpoint = "https://x.example"\n'
+    )
+    with pytest.raises(ValueError, match="node.epiccash.com"):
+        load_seed_targets(REGISTRY, extra)
+
+
+def test_settings_read_the_site_file_and_the_extra_targets(tmp_path: Path) -> None:
+    site = tmp_path / "site.toml"
+    site.write_text('name = "Example"\nurl = "https://s.example"\nonion_url = "http://x.onion"\n')
+    s = Settings(db=tmp_path / "s.db", site_file=site, site_name="From env")
+    assert s.site_name == "From env"  # an explicit setting wins over the file
+    assert s.site_url == "https://s.example" and s.onion_url == "http://x.onion"
+    assert Settings(db=tmp_path / "s.db", site_file=site).site_name == "Example"
+    neutral = Settings(db=tmp_path / "s.db")
+    assert neutral.site_name == "Epic Cash Status" and not neutral.onion_url
+
+
+def test_an_unknown_key_in_the_site_file_is_a_startup_error(tmp_path: Path) -> None:
+    site = tmp_path / "site.toml"
+    site.write_text('nmae = "typo"\n')
+    with pytest.raises(ValueError, match="nmae"):
+        Settings(db=tmp_path / "s.db", site_file=site)
 
 
 def test_country_codes_are_uppercase_alpha2(seeds: list) -> None:

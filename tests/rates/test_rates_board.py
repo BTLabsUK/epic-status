@@ -98,6 +98,27 @@ async def test_rates_page_after_a_run(tmp_path: Path, runner: Runner, paths: col
     assert line is not None and line["price"].startswith("$0.9") and line["status"] == "ok"
 
 
+async def test_rates_page_for_an_unsigned_instance(tmp_path: Path, cfg: RatesConfig, paths: collect.Paths,  # noqa: F811
+                                                   mock: respx.MockRouter) -> None:  # noqa: F811
+    await Runner(cfg, paths, None)()
+    html = render_rates(snapshot=None, settings=_settings(tmp_path, paths.out), now=NOW + timedelta(seconds=30))
+    _csp_safe(html)
+    assert "NonKYC EPIC/USDT" in html and "plain JSON, not signed" in html
+    assert "DSSE" not in html and "BT Labs" not in html
+    assert board.is_signed(paths.out / "latest.json") is False
+    line = board.price_line(paths.out)
+    assert line is not None and line["price"].startswith("$0.9")
+
+
+async def test_rates_page_for_a_signed_instance_names_the_key(tmp_path: Path, runner: Runner,  # noqa: F811
+                                                              paths: collect.Paths,
+                                                              mock: respx.MockRouter) -> None:  # noqa: F811
+    await runner()
+    assert board.is_signed(paths.out / "latest.json") is True
+    html = render_rates(snapshot=None, settings=_settings(tmp_path, paths.out), now=NOW + timedelta(seconds=30))
+    assert "are signed (DSSE, Ed25519); check them against the operator&#39;s rates key" in " ".join(html.split())
+
+
 def test_rates_page_without_output(tmp_path: Path) -> None:
     s = _settings(tmp_path, tmp_path / "none")
     html = render_rates(snapshot=None, settings=s, now=NOW)

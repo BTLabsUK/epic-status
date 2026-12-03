@@ -4,7 +4,7 @@
 
 # epic-status
 
-**The live status of Epic Cash nodes, Epicbox relays and BT Labs services.**
+**The live status of Epic Cash nodes, Epicbox relays and mining pools.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](.python-version)
@@ -16,15 +16,46 @@ Source: [GitHub](https://github.com/BTLabsUK/epic-status)
 
 </div>
 
-epic-status is the dashboard behind <https://status.btlabs.uk>. It checks public Epic Cash nodes,
-Epicbox relays and mining pools on mainnet and floonet, and shows which are up, in sync and on the
-same chain. It also watches BT Labs' own services, and offers a JSON API (`/api/v1/status.json`),
-a quick check for anyone's host and a mirror as a Tor onion service.
+epic-status checks public Epic Cash nodes, Epicbox relays and mining pools on mainnet and
+floonet, and shows which are up, in sync and on the same chain. It offers a JSON API
+(`/api/v1/status.json`), a quick check for anyone's host and, optionally, a mirror as a Tor
+onion service. BT Labs runs it at <https://status.btlabs.uk>; anyone can host their own.
 
 ![The status board: chain verdict, tip height, and the public nodes table](docs/screenshot.png)
 
 > **Status: in production.** It has run status.btlabs.uk since 2026. The configuration and the
 > API may still change.
+
+## Host your own
+
+With no configuration beyond the steps in [Run from source](#run-from-source), the page is a
+neutral "Epic Cash Status": no credit line, no Donate page, no onion row, and the default
+targets in `config/targets.toml`. To make it yours:
+
+1. Copy `config/site.example.toml` to `config/site.toml`, edit it and set
+   `EPIC_STATUS_SITE_FILE=./config/site.toml`. It holds the site name, URL, footer credit,
+   contact address and links, the onion address and the Donate page. Every key is optional.
+   Plain keys go before the `[[links]]` and `[[donate]]` tables.
+2. To monitor more servers than the defaults, put them in a second file in the same format as
+   `config/targets.toml` and set `EPIC_STATUS_TARGETS_EXTRA` to it. Rows in both files with
+   the same slug are refused.
+3. Set `EPIC_STATUS_SITE_URL`, `EPIC_STATUS_PROBER_ID` and, to link your fork,
+   `EPIC_STATUS_SOURCE_URL`. A setting in the environment wins over the same key in the site
+   file.
+
+What is optional:
+
+| Part | Without it | To turn it on |
+|---|---|---|
+| Tor mirror | No onion row in the footer | `onion_url` in the site file, plus [DEPLOY.md](DEPLOY.md) |
+| Donate page | `/donate` answers 404, no footer link | `[[donate]]` entries |
+| Signed Epicbox address | The Donate page shows the address from the file | `[signed_public]` and `live = true` on an entry |
+| Rates API | `/rates` shows no price | Run the collector, see [docs/rates.md](docs/rates.md) |
+| Rates signing | The collector writes plain JSON and the Rates page says so | A key from `epic-status rates keygen` |
+
+The signing key and the keyring are yours alone. A wallet that pins another operator's key
+accepts only that operator's files, so a host that signs nothing is fine for readers and for
+wallets that do not pin. The footer's "Source" link defaults to this repository.
 
 ## Run from source
 
@@ -156,7 +187,7 @@ Paths in these files (`/opt/epic-status`, `/opt/epic-status-tor`), the user and 
 |---|---|
 | `src/epic_status/` | The service: probes, poller, scoring, API, admin, rendering, CLI |
 | `src/epic_status/templates/`, `static/` | HTML templates, CSS, JS, flags and fonts |
-| `config/` | `targets.toml` (what is monitored) and `icons.toml` (icon limits) |
+| `config/` | `targets.toml` (what is monitored), `icons.toml` (icon limits), `rates.toml`, `site.example.toml` (branding and Donate page, copy and edit) |
 | `ops/` | nginx, systemd and Tor files for deployment |
 | `tests/` | The pytest suite |
 | `docs/` | The README screenshot |

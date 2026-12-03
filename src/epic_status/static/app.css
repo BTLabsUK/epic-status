@@ -894,7 +894,7 @@ main {
 /* There used to be an `ours` badge here, marking the instance operator's own hosts.
    It is gone, and not because marking them was dishonest — it is that "ours" has no
    referent on a page a stranger opened. Read cold it says *your* node, which is the
-   one thing it does not mean. The operator column already says btlabs on those rows,
+   one thing it does not mean. The operator column already names the operator on those rows,
    which is the same disclosure without the ambiguity. */
 
 .row-state {

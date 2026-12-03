@@ -1,0 +1,43 @@
+# Our own servers, listed on top of config/targets.toml (EPIC_STATUS_TARGETS_EXTRA).
+
+[[node]]
+slug = "node.btlabs.uk"
+display_host = "node.btlabs.uk"
+# No port: the node's API listens on 127.0.0.1:3413 only and nginx fronts it on 443.
+endpoint = "https://node.btlabs.uk"
+operator = "btlabs"
+ours = true
+country = "GB"
+
+[[node]]
+slug = "floo-node.btlabs.uk"
+display_host = "floo-node.btlabs.uk"
+chain = "floonet"
+# Same deployment shape as node.btlabs.uk. Judged against floonet's own tip.
+endpoint = "https://floo-node.btlabs.uk"
+operator = "btlabs"
+ours = true
+country = "GB"
+notes = "Floonet node. Serves the floonet explorer and wallet"
+
+[[epicbox]]
+slug = "epicbox.btlabs.uk"
+display_host = "epicbox.btlabs.uk"
+endpoint = "wss://epicbox.btlabs.uk:443/"
+operator = "btlabs"
+label = "BT Labs Epicbox"
+ours = true
+country = "GB"
+# The name has no hyphen on purpose: Epicbox addresses admit only letters, digits and dots.
+# The relay is network-agnostic, so it is listed with the mainnet relays.
+notes = "BT Labs relay, for mainnet and floonet wallets"
+
+[[epicbox]]
+slug = "epicmail.btlabs.uk"
+display_host = "epicmail.btlabs.uk"
+endpoint = "wss://epicmail.btlabs.uk:443/"
+operator = "btlabs"
+label = "BT Labs Epicmail"
+ours = true
+country = "GB"
+notes = "Same relay as epicbox.btlabs.uk, for mainnet and floonet wallets"

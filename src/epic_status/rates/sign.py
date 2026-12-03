@@ -1,11 +1,11 @@
-"""DSSE envelopes for the rates files (FORMAT.md v1 of btlabs-public), and their check.
+"""DSSE envelopes for the rates files (signed-public-file format v1), and their check.
 
 Signing: Ed25519 over PAE(payloadType, payload). The private key is read from a PEM
 (PKCS8) file, by default `$CREDENTIALS_DIRECTORY/signing.key` as systemd's
 `LoadCredential=` provides it. Neither the key nor its path's contents are ever logged.
 
 `verify_file` checks a file the way a wallet does (FORMAT.md §5), for any payload type,
-with the helpers of `btlabs_public` so the two readers cannot drift.
+with the helpers of `signed_public` so the two readers cannot drift.
 """
 
 from __future__ import annotations
@@ -22,8 +22,10 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
-from ..btlabs_public import MAX_BYTES, MAX_SIGNATURES, MAX_VALIDITY, Rejected, _b64d, _loads, _pae, _ts
+from ..signed_public import MAX_BYTES, MAX_SIGNATURES, MAX_VALIDITY, Rejected, _b64d, _loads, _pae, _ts
 
+# Wire-format identifiers, fixed by the published format: a wallet that checks these files
+# compares the payload type byte for byte, so they are not branding and must not change.
 RATES_TYPE = "application/vnd.btlabs.rates+json"
 CURRENCIES_TYPE = "application/vnd.btlabs.currencies+json"
 HISTORY_TYPE = "application/vnd.btlabs.rates-history+json"

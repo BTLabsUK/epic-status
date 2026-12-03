@@ -4,15 +4,15 @@
 {% block title %}Donate — {{ site_name }}{% endblock %}
 
 {#
-  One page, four addresses. Full values are shown (they wrap, never truncate) because
-  someone checking an address before paying wants to read all of it. QR codes are SVGs (the Epicbox one
-  drawn from the live address and inlined, the rest static in /static/qr), opened per address with <details>: no script, works over Tor.
+  One page, the operator's addresses from the site file. Full values are shown (they wrap, never
+  truncate) because someone checking an address before paying wants to read all of it. Every QR code is an SVG
+  drawn from the value shown and inlined, opened per address with <details>: no script, works over Tor.
 #}
 
 {% block content %}
 <div class="page-head">
   <h1>Donate</h1>
-  <p>This status page is run by BT Labs. Donations help keep it and our Epic Cash infrastructure running — thank you.</p>
+  {% if donate_intro %}<p>{{ donate_intro }}</p>{% endif %}
 </div>
 
 <section class="group">
@@ -24,11 +24,11 @@
     {% for d in donate_addresses %}
     <article class="donate">
       <h3>{{ d.label }}</h3>
-      <p class="donate-note">{{ d.note }}</p>
+      {% if d.note %}<p class="donate-note">{{ d.note }}</p>{% endif %}
       <p class="donate-addr"><code>{{ d.value }}</code>{{ copy_btn(d.value, d.label ~ " address") }}</p>
       <details class="donate-qr">
         <summary>Show QR code</summary>
-        <img src="{{ d.qr_src or '/static/qr/' ~ d.qr ~ '.svg' }}" width="168" height="168" alt="QR code for the {{ d.label }} address" />
+        <img src="{{ d.qr_src }}" width="168" height="168" alt="QR code for the {{ d.label }} address" />
       </details>
     </article>
     {% endfor %}

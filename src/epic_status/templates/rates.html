@@ -117,8 +117,9 @@
   <p class="rt-note">
     Free to use, for anyone: <a href="/api/v1/rates/latest.json">latest.json</a>,
     <a href="/api/v1/rates/currencies.json">currencies.json</a> and
-    <code>/api/v1/rates/history/&lt;code&gt;.json</code> are signed (DSSE, Ed25519); check them against the
-    BT Labs rates key before you act on them. Please credit the sources.
+    <code>/api/v1/rates/history/&lt;code&gt;.json</code> {% if r.signed %}are signed (DSSE, Ed25519); check them against
+    {{ rates_key_name }} before you act on them.{% else %}are plain JSON, not signed: do not treat them as
+    checked by anyone.{% endif %} Please credit the sources.
   </p>
   <ul class="rt-credits">
     {% for name, url, what in r.credits %}<li><a href="{{ url }}" rel="noopener">{{ name }}</a> <span class="mn-dim">{{ what }}</span></li>{% endfor %}

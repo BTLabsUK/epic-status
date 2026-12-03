@@ -12,11 +12,12 @@ from typing import Any
 
 import httpx
 import pytest
+import typer
 import respx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from typer.testing import CliRunner
 
-from epic_status.btlabs_public import load_keyring
+from epic_status.signed_public import load_keyring
 from epic_status.rates import collect, meta, sign, store
 from epic_status.rates.cli import app as rates_app
 from epic_status.rates.config import RatesConfig
@@ -108,7 +109,7 @@ async def test_full_run(runner: Runner, paths: collect.Paths, ring: Path, mock: 
     assert r.coingecko == 0.964145
     assert str(r.fx_date) == "2026-12-03" or str(r.fx_date) == "2026-12-02"
     assert mock["nbp_a"].calls.last.request.url.params["format"] == "json"
-    assert mock["kraken"].calls.last.request.headers["user-agent"] == "btlabs-rates/1"
+    assert mock["kraken"].calls.last.request.headers["user-agent"] == "epic-status-rates/1"
 
     latest = verified(paths.out / "latest.json", sign.RATES_TYPE, ring)
     assert latest["serial"] == int(NOW.timestamp())
@@ -136,7 +137,7 @@ async def test_full_run(runner: Runner, paths: collect.Paths, ring: Path, mock: 
 
     price = json.loads(paths.price.read_bytes()) if paths.price else {}
     assert set(price) == {"schema", "coin", "source", "updated_at", "source_updated_at", "prices"}
-    assert price["source"] == "btlabs" and len(price["prices"]) == 14
+    assert price["source"] == "epic-status" and len(price["prices"]) == 14
 
     health = json.loads((paths.out / "health.json").read_bytes())
     assert health["epic"]["coingecko"]["usd"] == 0.964145

@@ -1,4 +1,4 @@
-"""The donate page's address from the signed public file. Hermetic: no network."""
+"""The signed public file (donate address) and the donate page from the site file. Hermetic: no network."""
 
 from __future__ import annotations
 
@@ -10,12 +10,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from epic_status import btlabs_public as bp
-from epic_status.btlabs_public import BtlabsPublic, Rejected, extract_address, load_keyring, qr_svg, verify
 from epic_status.config import Settings
-from epic_status.render import DONATE_ADDRESSES, render_donate
+from epic_status.render import render_donate
+from epic_status.signed_public import Rejected, SignedPublic, extract_address, load_keyring, qr_svg, verify
 
-FIXTURE = Path(__file__).parent / "fixtures" / "btlabs-serial6.json"
+FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURE = FIXTURES / "btlabs-serial6.json"
+KEYRING = FIXTURES / "btlabs-keyring.json"
+PAYLOAD_TYPE = "application/vnd.btlabs.public+json"
+ENTRY = "btlabs"
 ADDRESS = "esWxboBPMgL4RqufRYcGUJ7t6YVWGvyuid6xRM62UkRzSb3jUcNK@epicbox.btlabs.uk"
 NOW = datetime(2026, 11, 1, tzinfo=UTC)
 URL = "https://example.test/btlabs.json"
@@ -28,7 +31,7 @@ def envelope() -> bytes:
 
 @pytest.fixture
 def ring() -> dict:
-    return load_keyring()
+    return load_keyring(KEYRING)
 
 
 def _payload(envelope: bytes) -> dict:
@@ -45,9 +48,9 @@ def _resign_less(envelope: bytes, mutate) -> bytes:
 
 
 def test_real_serial_6_envelope_verifies(envelope: bytes, ring: dict) -> None:
-    payload, state = verify(envelope, ring, None, NOW)
+    payload, state = verify(envelope, ring, None, NOW, payload_type=PAYLOAD_TYPE)
     assert payload["serial"] == 6 == state["serial"]
-    assert extract_address(payload) == ADDRESS
+    assert extract_address(payload, ENTRY) == ADDRESS
 
 
 def test_tampered_payload_is_rejected(envelope: bytes, ring: dict) -> None:
@@ -55,44 +58,45 @@ def test_tampered_payload_is_rejected(envelope: bytes, ring: dict) -> None:
         p["donations"][0]["address"] = "es" + "1" * 50 + "@evil.example"
 
     with pytest.raises(Rejected, match="bad_signature"):
-        verify(_resign_less(envelope, swap), ring, None, NOW)
+        verify(_resign_less(envelope, swap), ring, None, NOW, payload_type=PAYLOAD_TYPE)
 
 
 def test_lower_serial_is_rejected(envelope: bytes, ring: dict) -> None:
-    _, state = verify(envelope, ring, None, NOW)
+    _, state = verify(envelope, ring, None, NOW, payload_type=PAYLOAD_TYPE)
     with pytest.raises(Rejected, match="rollback"):
-        verify(envelope, ring, {**state, "serial": 7}, NOW)
+        verify(envelope, ring, {**state, "serial": 7}, NOW, payload_type=PAYLOAD_TYPE)
 
 
 def test_same_serial_other_digest_is_rejected(envelope: bytes, ring: dict) -> None:
-    _, state = verify(envelope, ring, None, NOW)
+    _, state = verify(envelope, ring, None, NOW, payload_type=PAYLOAD_TYPE)
     with pytest.raises(Rejected, match="rollback"):
-        verify(envelope, ring, {**state, "digest": "0" * 64}, NOW)
+        verify(envelope, ring, {**state, "digest": "0" * 64}, NOW, payload_type=PAYLOAD_TYPE)
 
 
 def test_expired_unknown_key_and_revoked_key_are_rejected(envelope: bytes, ring: dict) -> None:
     with pytest.raises(Rejected, match="expired"):
-        verify(envelope, ring, None, datetime(2027, 6, 1, tzinfo=UTC))
+        verify(envelope, ring, None, datetime(2027, 6, 1, tzinfo=UTC), payload_type=PAYLOAD_TYPE)
     with pytest.raises(Rejected, match="unknown_key"):
-        verify(envelope, {}, None, NOW)
-    signer = verify(envelope, ring, None, NOW)[1]["keyid"]
+        verify(envelope, {}, None, NOW, payload_type=PAYLOAD_TYPE)
+    signer = verify(envelope, ring, None, NOW, payload_type=PAYLOAD_TYPE)[1]["keyid"]
     with pytest.raises(Rejected, match="unknown_key"):
-        verify(envelope, ring, {"serial": 1, "keyid": signer, "digest": "0" * 64, "revoked": [signer]}, NOW)
+        verify(envelope, ring, {"serial": 1, "keyid": signer, "digest": "0" * 64, "revoked": [signer]}, NOW, payload_type=PAYLOAD_TYPE)
 
 
 def test_wrong_payload_type_and_oversize(envelope: bytes, ring: dict) -> None:
     env = json.loads(envelope)
     env["payloadType"] = "application/vnd.btlabs.wallet-for-epic.update+json"
     with pytest.raises(Rejected, match="wrong_type"):
-        verify(json.dumps(env).encode(), ring, None, NOW)
+        verify(json.dumps(env).encode(), ring, None, NOW, payload_type=PAYLOAD_TYPE)
     with pytest.raises(Rejected, match="too_large"):
-        verify(b" " * 70000, ring, None, NOW)
+        verify(b" " * 70000, ring, None, NOW, payload_type=PAYLOAD_TYPE)
 
 
-def _provider(tmp_path: Path, handler, **kw) -> BtlabsPublic:
+def _provider(tmp_path: Path, handler, **kw) -> SignedPublic:
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    return BtlabsPublic(
+    return SignedPublic(
         url=URL, fallback="esFALLBACK@epicbox.example", cache_path=tmp_path / "bp.json",
+        keyring=load_keyring(KEYRING), payload_type=PAYLOAD_TYPE, entry_id=ENTRY,
         client=client, now=lambda: NOW, **kw,
     )
 
@@ -133,13 +137,13 @@ async def test_failure_falls_back_to_last_good_copy_from_disk(tmp_path: Path, en
 
 async def test_tampered_disk_copy_is_ignored(tmp_path: Path, envelope: bytes) -> None:
     bad = _resign_less(envelope, lambda p: p["donations"][0].update(address="es" + "1" * 50 + "@x.example"))
-    state = verify(envelope, load_keyring(), None, NOW)[1]
+    state = verify(envelope, load_keyring(KEYRING), None, NOW, payload_type=PAYLOAD_TYPE)[1]
     (tmp_path / "bp.json").write_text(json.dumps({"envelope": bad.decode(), "state": state}))
     provider = _provider(tmp_path, lambda r: httpx.Response(503))
     assert await provider.address() == "esFALLBACK@epicbox.example"
 
 
-async def test_no_good_copy_uses_the_bundled_address(tmp_path: Path) -> None:
+async def test_no_good_copy_uses_the_configured_address(tmp_path: Path) -> None:
     def boom(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
 
@@ -147,27 +151,61 @@ async def test_no_good_copy_uses_the_bundled_address(tmp_path: Path) -> None:
     assert await provider.address() == "esFALLBACK@epicbox.example"
 
 
-def test_qr_is_per_address_and_looks_like_the_static_ones(tmp_path: Path) -> None:
-    provider = BtlabsPublic(url="", fallback=ADDRESS, cache_path=tmp_path / "x.json")
-    svg = provider.qr(ADDRESS)
+def test_qr_looks_like_the_site_ones_and_follows_the_address() -> None:
+    svg = qr_svg(ADDRESS)
     assert 'class="segno"' in svg and 'class="qrline"' in svg and "#0b0d10" in svg
-    assert provider.qr(ADDRESS) is svg
-    assert provider.qr("esOTHER" + ADDRESS[7:]) != svg
+    assert qr_svg("esOTHER" + ADDRESS[7:]) != svg
 
 
-def test_donate_page_uses_the_given_address_and_inlines_its_qr(tmp_path: Path) -> None:
+SITE = """
+donate_intro = "Thanks from Example."
+[[donate]]
+label = "Epicbox"
+value = "esFALLBACK@epicbox.example"
+note = "Send over Epicbox."
+live = true
+[[donate]]
+label = "HTTPS"
+value = "https://wallet.example.org"
+[signed_public]
+url = "https://example.test/public.json"
+keyring = "ring.json"
+payload_type = "application/vnd.example+json"
+entry_id = "example"
+"""
+
+
+def _site_settings(tmp_path: Path) -> Settings:
+    (tmp_path / "site.toml").write_text(SITE)
+    (tmp_path / "ring.json").write_bytes(KEYRING.read_bytes())
+    return Settings(db=tmp_path / "s.db", site_file=tmp_path / "site.toml")
+
+
+def test_donate_page_follows_the_live_address_and_inlines_every_qr(tmp_path: Path) -> None:
+    settings = _site_settings(tmp_path)
+    html = render_donate(settings=settings, live_address=ADDRESS)
+    assert ADDRESS in html and "esFALLBACK" not in html
+    assert "https://wallet.example.org" in html and "Thanks from Example." in html
+    assert html.count("data:image/svg+xml;base64,") == 2 and "/static/qr/" not in html
+    assert "BT Labs" not in html
+    # No accepted file yet: the value written in the site file is shown.
+    assert "esFALLBACK@epicbox.example" in render_donate(settings=settings)
+
+
+def test_the_site_file_resolves_its_keyring_next_to_itself(tmp_path: Path) -> None:
+    settings = _site_settings(tmp_path)
+    cfg = settings.site.signed_public
+    assert cfg is not None and cfg.keyring == (tmp_path / "ring.json").resolve()
+    assert set(load_keyring(cfg.keyring)) == {"3eb30c1e66220525", "f261b50cdc4dae34"}
+
+
+def test_a_live_address_needs_a_signed_public_table(tmp_path: Path) -> None:
+    (tmp_path / "site.toml").write_text('[[donate]]\nlabel = "E"\nvalue = "v"\nlive = true\n')
+    with pytest.raises(ValueError, match="signed_public"):
+        Settings(db=tmp_path / "s.db", site_file=tmp_path / "site.toml")
+
+
+def test_no_site_file_means_no_donate_page_and_no_branding(tmp_path: Path) -> None:
     settings = Settings(db=tmp_path / "s.db")
-    html = render_donate(settings=settings, epicbox_address=ADDRESS, epicbox_qr_svg="<svg/>")
-    assert ADDRESS in html and "data:image/svg+xml;base64," in html
-    assert "/static/qr/epicbox.svg" not in html and "/static/qr/https.svg" in html
-    assert DONATE_ADDRESSES[0]["value"] == ADDRESS  # the bundled fallback is current
-    assert "/static/qr/epicbox.svg" in render_donate(settings=settings)
-
-
-def test_donate_page_lists_the_epic1_address_with_its_static_qr(tmp_path: Path) -> None:
-    epic1 = next(d for d in DONATE_ADDRESSES if d["qr"] == "epic1")["value"]
-    assert epic1.startswith("epic1") and len(epic1) == 117
-    html = render_donate(settings=Settings(db=tmp_path / "s.db"), epicbox_address=ADDRESS, epicbox_qr_svg="<svg/>")
-    assert epic1 in html and "/static/qr/epic1.svg" in html
-    qr = Path(__file__).parent.parent / "src/epic_status/static/qr/epic1.svg"
-    assert qr.read_text() == qr_svg(epic1)
+    assert settings.site.donate == [] and settings.site.signed_public is None
+    assert "BT Labs" not in render_donate(settings=settings)

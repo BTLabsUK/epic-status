@@ -4,8 +4,9 @@ Signed exchange rates for Epic Cash: the EPIC price in USD, in about 150 fiat cu
 metals and seven coins, with history for charts. Epic wallets use it in place of CoinGecko.
 It is free to use, for anyone. Please credit the sources (list below).
 
-Base address: `https://status.btlabs.uk/api/v1/rates/`, also on the status page's onion address
-at the same path.
+Base address on the hosted instance: `https://status.btlabs.uk/api/v1/rates/`, also on its onion
+address at the same path. Any instance that runs the collector serves the same paths; see
+[Run your own](#run-your-own).
 
 | File | Signed | Changes | Expires | Cache-Control max-age |
 | --- | --- | --- | --- | --- |
@@ -24,7 +25,7 @@ made, the sources and their health.
 ## Signatures
 
 `latest.json`, `currencies.json` and `history/<code>.json` are DSSE envelopes signed with
-Ed25519, in the format of FORMAT.md v1 (btlabs-public): `{"payloadType", "payload" (base64),
+Ed25519, in the format of FORMAT.md v1: `{"payloadType", "payload" (base64),
 "signatures": [{"keyid", "sig"}]}`, where the key id is the first 16 hex digits of the SHA-256
 of the raw public key. Check the signature, the payload type, `expires_at` and that `serial`
 never goes down before you use a file.
@@ -35,7 +36,7 @@ never goes down before you use a file.
 | `application/vnd.btlabs.currencies+json` | `currencies.json` | 256 KiB |
 | `application/vnd.btlabs.rates-history+json` | `history/<code>.json` | 64 KiB |
 
-Keys (`src/epic_status/keys/rates-keyring.json`):
+Keys of the hosted instance (`config/btlabs/rates-keyring.json`):
 
 | Key id | Label | Rank |
 | --- | --- | --- |
@@ -131,6 +132,25 @@ stored as a price or served.
 - [Narodowy Bank Polski](https://nbp.pl): tables A and B
 - [CoinGecko](https://www.coingecko.com): the EPIC price check
 - [Unicode CLDR](https://cldr.unicode.org) and SIX (ISO 4217): currency names, symbols and digits
+
+## Run your own
+
+Rates are optional, and so is signing. The collector needs no key:
+
+- **Unsigned.** With no signing key the collector writes `latest.json`, `currencies.json` and
+  `history/<code>.json` as plain JSON holding the payload itself (no envelope), and the Rates
+  page says the files are not signed. A wallet that pins a key will not accept them; the
+  hosted instance's wallet only talks to the hosted instance.
+- **Signed.** Make a key with `epic-status rates keygen`, hand it in as `signing.key`
+  (`LoadCredential=`) or `EPIC_STATUS_RATES_KEY`, and list the public keys in a keyring file
+  for `epic-status rates verify`.
+- **Require a key.** `EPIC_STATUS_RATES_REQUIRE_SIGNING=true` makes the collector refuse to
+  publish when no key loads, so a lost credential never turns into silent unsigned output.
+- **Names.** The `[rates]` table of the site file (`config/site.example.toml`) sets the
+  `source` of `price.json`, the User-Agent sent to the price sources, the keyring and how the
+  Rates page names the key. Without it the source is `epic-status`.
+- **Price sources.** `config/rates.toml` lists the markets and FX sources. Check each
+  provider's terms before you run it publicly, and credit them.
 
 ## For operators
 

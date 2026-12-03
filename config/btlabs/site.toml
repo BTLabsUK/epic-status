@@ -1,0 +1,47 @@
+# BT Labs' own branding for status.btlabs.uk (EPIC_STATUS_SITE_FILE).
+# See ../site.example.toml for every key.
+
+url = "https://status.btlabs.uk"
+onion_url = "http://t6furoapbsowxp3hvmjwp223zenmauwldfv2noddih7bfuuavwyvaqad.onion"
+
+credit = "Created by BT Labs for Epic Cash"
+contact_email = "support@btlabs.uk"
+
+donate_intro = "This status page is run by BT Labs. Donations help keep it and our Epic Cash infrastructure running — thank you."
+
+[[links]]
+label = "Privacy"
+url = "https://btlabs.uk/privacy/"
+
+[[donate]]
+label = "Epicbox"
+value = "esWxboBPMgL4RqufRYcGUJ7t6YVWGvyuid6xRM62UkRzSb3jUcNK@epicbox.btlabs.uk"
+note = "Send over Epicbox."
+live = true
+
+[[donate]]
+label = "epic1"
+value = "epic1qx2awq8f9gu0txadk74sdzn36r64ghe5p8ah2krwyjgmwx3j7kh3kqlw3vfphq36p9zhzlcu2e2jjtltge3ywperwkm7cwq9kcau8rvhcs6aq3hm"
+note = "For wallets that pay epic1 addresses."
+
+[[donate]]
+label = "HTTPS"
+value = "https://wallet.btlabs.uk"
+note = "BT Labs on the web."
+
+[[donate]]
+label = "Tor"
+value = "http://4ulfddx7retnirrzmvdp62xg5w4wunvj5nuivwnpzghrlaqobxiwvcqd.onion"
+note = "The same, as an onion service."
+
+[signed_public]
+url = "https://raw.githubusercontent.com/BTLabsUK/btlabs-epic.github.io/main/btlabs.json"
+keyring = "btlabs-keyring.json"
+payload_type = "application/vnd.btlabs.public+json"
+entry_id = "btlabs"
+
+[rates]
+source_id = "btlabs"
+user_agent = "btlabs-rates/1"
+key_name = "the BT Labs rates key"
+keyring = "rates-keyring.json"

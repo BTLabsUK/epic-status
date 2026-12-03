@@ -61,13 +61,13 @@ class Location(BaseModel):
 class IconOut(BaseModel):
     url: str = Field(
         description="The largest rendition. Square PNG, transparent where the original was not square.",
-        examples=["https://status.btlabs.uk/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-256.png"],
+        examples=["https://status.example.org/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-256.png"],
     )
     urls: dict[str, str] = Field(
         description="Every rendition, keyed by its width in pixels.",
         examples=[{
-            "128": "https://status.btlabs.uk/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-128.png",
-            "256": "https://status.btlabs.uk/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-256.png",
+            "128": "https://status.example.org/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-128.png",
+            "256": "https://status.example.org/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-256.png",
         }],
     )
     hash: str = Field(
@@ -347,7 +347,7 @@ class Prober(BaseModel):
     """Where the measurements were taken. One vantage point today; every stored check
     carries this id from the first schema so a second region is additive."""
 
-    id: str = Field(examples=["btlabs-lon"])
+    id: str = Field(examples=["prober-1"])
     region: str = Field(examples=["GB"])
     measures: str = Field(
         description="What the figures from this probe describe, and what they do not.",
@@ -554,10 +554,10 @@ class ListMeta(BaseModel):
             "Identifier of the probe these measurements were taken from. One vantage "
             "point: reachability and latency describe the path from this host."
         ),
-        examples=["btlabs-lon"],
+        examples=["prober-1"],
     )
     docs: str = Field(
-        description="Human reference for this route.", examples=["https://status.btlabs.uk/api"]
+        description="Human reference for this route.", examples=["https://status.example.org/api"]
     )
 
 
@@ -569,7 +569,7 @@ class EndpointList(BaseModel):
     nodes: list[str] = Field(
         default_factory=list,
         description="Endpoint URLs, ready to paste into a wallet or a failover config.",
-        examples=[["https://node.epiccash.com:3413", "https://node.btlabs.uk"]],
+        examples=[["https://node.epiccash.com:3413", "https://node.example.org"]],
     )
 
 
@@ -581,7 +581,7 @@ class EpicboxList(BaseModel):
     )
     epicmail: list[str] = Field(
         default_factory=list,
-        examples=[["epicbox.btlabs.uk"]],
+        examples=[["epicbox.example.org"]],
         description="The hosts in `epicbox` that run Epicmail, in the same order.",
     )
 
@@ -625,7 +625,7 @@ class EventOut(BaseModel):
     duration_s: int | None = Field(
         None, description="`ended_at` minus `started_at`: for a folded entry, the span."
     )
-    measured_from: str = Field(examples=["btlabs-lon"])
+    measured_from: str = Field(examples=["prober-1"])
     occurrences: int = Field(
         1,
         description=(
@@ -666,7 +666,7 @@ class HealthResponse(BaseModel):
 
     service: str = Field(examples=["epic-status"])
     version: str = Field(examples=["0.1.0"])
-    prober_id: str = Field(examples=["btlabs-lon"])
+    prober_id: str = Field(examples=["prober-1"])
     has_data: bool
     stale: bool
     generated_at: str | None = None

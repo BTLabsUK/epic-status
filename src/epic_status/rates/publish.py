@@ -99,10 +99,11 @@ def latest_payload(*, serial: int, now: datetime, days: float, epic: dict[str, A
     return payload
 
 
-def legacy_price(*, now: datetime, epic_as_of: datetime, rates: dict[str, float], codes: tuple[str, ...]) -> bytes:
+def legacy_price(*, now: datetime, epic_as_of: datetime, rates: dict[str, float], codes: tuple[str, ...],
+                 source: str) -> bytes:
     """The old `/api/v1/price.json` shape (wallets before the rates API read it)."""
     body = {
-        "schema": 1, "coin": "epic-cash", "source": "btlabs",
+        "schema": 1, "coin": "epic-cash", "source": source,
         "updated_at": fmt_ts(now), "source_updated_at": fmt_ts(epic_as_of),
         "prices": {c: rates[c] for c in codes if c in rates},
     }
@@ -201,8 +202,10 @@ def history_payload(*, serial: int, now: datetime, days: float, code: str, serie
             "code": code, "as_of": fmt_ts(now), "series": series}
 
 
-def sign_to(path: Path, payload: dict[str, Any], ptype: str, key: Ed25519PrivateKey) -> int:
-    data = envelope(payload, ptype, key)
+def sign_to(path: Path, payload: dict[str, Any], ptype: str, key: Ed25519PrivateKey | None) -> int:
+    """Write the file: a DSSE envelope when there is a key, else the bare payload (same
+    JSON, no envelope), which `board.read_payload` and plain-JSON readers both take."""
+    data = envelope(payload, ptype, key) if key is not None else json_bytes(payload)
     write_atomic(path, data)
     return len(data)
 

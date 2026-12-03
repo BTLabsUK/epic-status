@@ -5,9 +5,9 @@ the Epic Cash Foundation's node or Cypher Stack's relay is a reviewable commit.
 Public submissions live in SQLite. The split is what keeps the canonical list
 auditable while still letting anyone add a server without asking permission.
 
-Nothing here hardcodes a hostname for *this* deployment. SITE_URL and SITE_NAME
-are environment, so moving from status.btlabs.uk to status.epiccash.com is a DNS
-record and one variable rather than a grep.
+Nothing here hardcodes a hostname or a brand for any deployment. Name, URLs, credit and
+donation addresses come from the optional site file (`site.py`) or the environment, so
+moving an instance to another domain is a DNS record and one variable rather than a grep.
 """
 
 from __future__ import annotations
@@ -16,11 +16,12 @@ import tomllib
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from . import releases
 from .models import Chain, GeoInfo, Kind, Source, Target
+from .site import Site, load_site
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -108,10 +109,13 @@ class Settings(BaseSettings):
     """Every server-icon setting: accepted types, size limits, output sizes, storage and
     retention, upload rate limits. See `server_icons`."""
 
-    btlabs_public_url: str = "https://raw.githubusercontent.com/BTLabsUK/btlabs-epic.github.io/main/btlabs.json"
-    """BT Labs' signed public file, source of the Epicbox address on the Donate page. Checked
-    against the keyring shipped in the package; empty means never fetch (the bundled address
-    is used). The last accepted copy is kept next to the database."""
+    targets_extra: Path | None = None
+    """A second registry in the same format, read after `targets_file`: the rows that belong
+    to one operator rather than to every install. Its slugs may not repeat the first file's."""
+
+    site_file: Path | None = None
+    """Branding, credit, contact and donation addresses (`site.py`, `config/site.example.toml`).
+    Unset: a neutral page with no credit line and no Donate page."""
 
     site_name: str = "Epic Cash Status"
     site_url: str = "http://127.0.0.1:13431"
@@ -120,8 +124,8 @@ class Settings(BaseSettings):
     arrived over the onion (see `web.onion_request`) gets icon URLs on it rather than on
     `site_url`, so a Tor wallet never has to leave Tor to draw a server's icon."""
     source_url: str = "https://github.com/BTLabsUK/epic-status"
-    """Where the footer's Source and Run-your-own links point. A fork that changes
-    the code should point it at its own repository."""
+    """Where the footer's Source and Run-your-own links point: the project this software
+    comes from. A fork that changes the code should point it at its own repository."""
     prober_id: str = "local"
     """Which vantage point these measurements come from. Stored on every check so
     a second prober in another region is additive rather than a migration. A
@@ -209,6 +213,12 @@ class Settings(BaseSettings):
     """The rates signing key (PEM PKCS8 Ed25519). Unset: `$CREDENTIALS_DIRECTORY/signing.key`,
     which systemd's `LoadCredential=` provides. Never logged."""
 
+    rates_require_signing: bool = False
+    """Refuse to publish unsigned rates. With no signing key the collector writes the same
+    files as plain JSON (no envelope), and that is right for an instance whose readers do
+    not check signatures. Set this where wallets do: a missing key is then an error, never
+    a silent downgrade."""
+
     submissions_enabled: bool = True
     max_pending_submissions: int = 200
     submit_probes_required: int = 3
@@ -242,6 +252,28 @@ class Settings(BaseSettings):
     history_points: int = 30
     cadence: Cadence = Field(default_factory=Cadence)
     thresholds: Thresholds = Field(default_factory=Thresholds)
+
+    _site: Site = PrivateAttr(default_factory=Site)
+
+    @model_validator(mode="after")
+    def _read_site_file(self) -> Settings:
+        """Load the site file once. Its name and URLs fill the fields the environment left
+        alone, so a variable still wins over the file."""
+        site = load_site(self.site_file)
+        self._site = site
+        for field, value in (
+            ("site_name", site.name),
+            ("site_url", site.url),
+            ("onion_url", site.onion_url),
+            ("source_url", site.source_url),
+        ):
+            if value is not None and field not in self.model_fields_set:
+                object.__setattr__(self, field, value)
+        return self
+
+    @property
+    def site(self) -> Site:
+        return self._site
 
 
 @lru_cache(maxsize=1)
@@ -358,24 +390,28 @@ def _pool_target(raw: dict[str, object]) -> Target:
     )
 
 
-def load_seed_targets(path: Path | None = None) -> list[Target]:
+def load_seed_targets(path: Path | None = None, extra: Path | None = None) -> list[Target]:
     """Read the committed registry. A malformed entry is a startup failure, not a
     silently skipped row — a status page that quietly stops monitoring something
     is worse than one that refuses to boot."""
-    path = path or settings().targets_file
-    with path.open("rb") as fh:
-        doc = tomllib.load(fh)
+    if path is None:
+        cfg = settings()
+        path, extra = cfg.targets_file, cfg.targets_extra
+    paths = [path, *([extra] if extra else [])]
 
     targets: list[Target] = []
-    for raw in doc.get("node", []):
-        targets.append(_node_target(raw))
-    for raw in doc.get("epicbox", []):
-        targets.append(_epicbox_target(raw))
-    for raw in doc.get("pool", []):
-        targets.append(_pool_target(raw))
+    for one in paths:
+        with one.open("rb") as fh:
+            doc = tomllib.load(fh)
+        for raw in doc.get("node", []):
+            targets.append(_node_target(raw))
+        for raw in doc.get("epicbox", []):
+            targets.append(_epicbox_target(raw))
+        for raw in doc.get("pool", []):
+            targets.append(_pool_target(raw))
 
     slugs = [t.slug for t in targets]
     duplicates = {s for s in slugs if slugs.count(s) > 1}
     if duplicates:
-        raise ValueError(f"duplicate slugs in {path}: {sorted(duplicates)}")
+        raise ValueError(f"duplicate slugs in {', '.join(str(p) for p in paths)}: {sorted(duplicates)}")
     return targets

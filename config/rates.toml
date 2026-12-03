@@ -1,9 +1,9 @@
-# BT Labs rates collector (epic_status.rates). Every URL, market and threshold the
+# Rates collector (epic_status.rates). Every URL, market and threshold the
 # collector uses is here, so a change of source is a reviewed commit. docs/rates.md
 # explains each value.
 
 [http]
-user_agent = "btlabs-rates/1"
+user_agent = "epic-status-rates/1"
 timeout_s = 10.0
 # Tries per fetch within one run, with a short pause between them. A 429 is not retried
 # within the run: the source is skipped until its backoff ends (Retry-After if given).

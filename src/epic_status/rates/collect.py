@@ -60,6 +60,7 @@ class Paths:
     db: Path
     out: Path            # the rates directory (served as /api/v1/rates/)
     price: Path | None   # legacy price.json; None: not written
+    source_id: str = "epic-status"   # the `source` field of that price.json
 
 
 @dataclass
@@ -224,7 +225,7 @@ def _nonkyc(data: bytes, symbol: str) -> sources.Ticker:
 
 
 async def run(conn: sqlite3.Connection, cfg: RatesConfig, fetcher: Fetcher, paths: Paths,
-              key: Ed25519PrivateKey, meta: list[dict[str, Any]], now: datetime | None = None) -> RunResult:
+              key: Ed25519PrivateKey | None, meta: list[dict[str, Any]], now: datetime | None = None) -> RunResult:
     now = (now or datetime.now(UTC)).replace(microsecond=0)
     now_s = int(now.timestamp())
     health = Health(store.get(conn, "sources"), now_s, cfg)
@@ -401,7 +402,7 @@ def change_24h(conn: sqlite3.Connection, now_s: int, usd: float) -> float | None
     return round(usd / old - 1, 4) if old else None
 
 
-def publish_all(conn: sqlite3.Connection, cfg: RatesConfig, paths: Paths, key: Ed25519PrivateKey,
+def publish_all(conn: sqlite3.Connection, cfg: RatesConfig, paths: Paths, key: Ed25519PrivateKey | None,
                 meta: list[dict[str, Any]], r: RunResult, majors: dict[str, tuple[float, int]],
                 merged: fx.FxResult, health: Health, cg: dict[str, Any] | None) -> None:
     now, pub = r.now, r.published
@@ -420,7 +421,8 @@ def publish_all(conn: sqlite3.Connection, cfg: RatesConfig, paths: Paths, key: E
             rates=r.rates, fx_age_days=r.fx_age_days), RATES_TYPE, key)
         files.update(latest_serial=serial, latest_at=now_s)
         if paths.price is not None:
-            body = publish.legacy_price(now=now, epic_as_of=as_of, rates=r.rates, codes=cfg.publish.legacy_codes)
+            body = publish.legacy_price(now=now, epic_as_of=as_of, rates=r.rates, codes=cfg.publish.legacy_codes,
+                                        source=paths.source_id)
             publish.write_atomic(paths.price, body)
             r.files["price.json"] = len(body)
 

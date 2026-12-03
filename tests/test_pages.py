@@ -121,6 +121,8 @@ def snapshot() -> Snapshot:
 
 
 SETTINGS = Settings()
+#: Our own deployment's branding, read from the file the live instance points at.
+OURS = Settings(site_file=Path(__file__).resolve().parents[1] / "config" / "btlabs" / "site.toml")
 
 
 # --------------------------------------------------------------- with a snapshot
@@ -385,7 +387,7 @@ def test_footer_rows_and_the_tor_row_only_off_the_onion(snapshot: Snapshot) -> N
     from epic_status.web import onion_request
 
     onion = "t6furoapbsowxp3hvmjwp223zenmauwldfv2noddih7bfuuavwyvaqad.onion"
-    html = render_board(snapshot=snapshot, settings=SETTINGS)
+    html = render_board(snapshot=snapshot, settings=OURS)
     assert "Also on Tor:" in html
     assert "t6furoapbsow…fuuavwyvaqad.onion" in html
     assert f'data-copy="http://{onion}"' in html
@@ -394,12 +396,37 @@ def test_footer_rows_and_the_tor_row_only_off_the_onion(snapshot: Snapshot) -> N
     assert '<a href="/donate">Donate</a>' in html
     token = onion_request.set(True)
     try:
-        on_onion = render_board(snapshot=snapshot, settings=SETTINGS)
+        on_onion = render_board(snapshot=snapshot, settings=OURS)
     finally:
         onion_request.reset(token)
     assert "Also on Tor" not in on_onion
     assert onion not in on_onion
     assert "Created by BT Labs for Epic Cash" in on_onion
+
+
+def test_a_neutral_instance_has_no_credit_no_donate_and_no_onion_row(snapshot: Snapshot) -> None:
+    """With no site file the footer carries the shared links only: nothing of any operator."""
+    html = render_board(snapshot=snapshot, settings=SETTINGS)
+    # The one mention is the project's own repository, the default of `source_url`.
+    assert "BT Labs" not in html
+    assert "btlabs" not in html.replace(SETTINGS.source_url, "").lower()
+    assert "Also on Tor" not in html and "/donate" not in html
+    assert 'class="foot-by"' not in html
+
+
+def test_the_footer_credit_line_comes_from_the_site_file(snapshot: Snapshot, tmp_path: Path) -> None:
+    site = tmp_path / "site.toml"
+    site.write_text(
+        'credit = "Run by Example"\ncontact_email = "hi@example.org"\n'
+        '[[links]]\nlabel = "Privacy"\nurl = "https://example.org/privacy"\n'
+        '[[donate]]\nlabel = "Web"\nvalue = "https://w.example.org"\n'
+    )
+    html = render_board(snapshot=snapshot, settings=Settings(site_file=site))
+    line = re.search(r'<p class="foot-by">(.*?)</p>', html, re.S)
+    assert line is not None
+    text = " ".join(re.sub(r"<[^>]+>", " ", line.group(1)).split())
+    assert text == "Run by Example · Donate · Contact: hi@example.org · Privacy"
+    assert "BT Labs" not in html
 
 
 def test_header_mark_is_inline_and_matches_the_favicon(snapshot: Snapshot) -> None:

@@ -115,6 +115,23 @@ async def test_public_pages_render(client: httpx.AsyncClient) -> None:
         assert "content-security-policy" in response.headers
 
 
+async def test_no_donate_page_without_a_site_file(client: httpx.AsyncClient) -> None:
+    assert (await client.get("/donate")).status_code == 404
+
+
+async def test_donate_page_from_the_site_file(tmp_path: Path) -> None:
+    site = tmp_path / "site.toml"
+    site.write_text(
+        'donate_intro = "Thanks."\n[[donate]]\nlabel = "Web"\nvalue = "https://w.example.org"\n'
+    )
+    application = create_app(make_settings(tmp_path, site_file=site))
+    async with client_for(application) as c:
+        response = await c.get("/donate")
+    assert response.status_code == 200
+    assert "https://w.example.org" in response.text and "Thanks." in response.text
+    assert "BT Labs" not in response.text
+
+
 async def test_status_json_serves_the_snapshot(client: httpx.AsyncClient) -> None:
     response = await client.get("/api/v1/status.json")
     assert response.status_code == 200

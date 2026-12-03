@@ -14,9 +14,8 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from epic_status.btlabs_public import Rejected, load_keyring
+from epic_status.signed_public import Rejected, load_keyring
 from epic_status.rates import sign
-from epic_status.rates.cli import RATES_KEYRING
 
 from .conftest import NOW
 
@@ -117,7 +116,7 @@ def test_default_key_path_from_systemd(monkeypatch: pytest.MonkeyPatch, tmp_path
 
 
 def test_production_keyring() -> None:
-    ring = load_keyring(RATES_KEYRING)
+    ring = load_keyring(Path(__file__).parent.parent / "fixtures" / "rates-keyring.json")
     assert ring["ba9b3e36819ce116"]["rank"] == 1
     for kid, entry in ring.items():
         assert sign.keyid_of(entry["raw"]) == kid

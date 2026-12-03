@@ -39,7 +39,6 @@ from fastapi.staticfiles import StaticFiles
 
 from . import admin_routes, schemas, server_icons
 from .badges import badge_for
-from .btlabs_public import BtlabsPublic
 from .config import Settings, load_seed_targets
 from .config import settings as get_settings
 from .db import Database
@@ -56,10 +55,10 @@ from .models import (
 )
 from .net import build_client
 from .poller import Poller
+from .signed_public import SignedPublic, load_keyring
 from .quickcheck import QuickChecker, QuickCheckResult, run_check
 from .reach import ReachError, ReachLimiter, parse_port, public_address, reach
 from .render import (
-    DONATE_ADDRESSES,
     probe_url,
     render_api,
     render_donate,
@@ -271,13 +270,32 @@ class Service:
         return [c for c in Chain if c in configured]
 
 
+def _signed_public(settings: Settings) -> SignedPublic | None:
+    """The live-address reader, only when the site file names a signed public file and some
+    donate entry wants it."""
+    cfg = settings.site.signed_public
+    live = next((d for d in settings.site.donate if d.live), None)
+    if cfg is None or live is None:
+        return None
+    return SignedPublic(
+        url=cfg.url,
+        fallback=live.value,
+        cache_path=settings.db.parent / "signed-public.json",
+        keyring=load_keyring(cfg.keyring),
+        payload_type=cfg.payload_type,
+        entry_id=cfg.entry_id,
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     service = Service(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        service.db.reconcile_seeds(load_seed_targets(settings.targets_file))
+        service.db.reconcile_seeds(
+            load_seed_targets(settings.targets_file, settings.targets_extra)
+        )
         async with service.poller:
             poll_task = asyncio.create_task(service.poller.run(), name="poller")
             validate_task = asyncio.create_task(
@@ -325,11 +343,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # itself broken to exactly the tools most likely to watch it.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.state.service = service
-    btlabs_public = BtlabsPublic(
-        url=settings.btlabs_public_url,
-        fallback=DONATE_ADDRESSES[0]["value"],
-        cache_path=settings.db.parent / "btlabs-public.json",
-    )
+    signed_public = _signed_public(settings)
 
     @app.middleware("http")
     async def mark_onion_requests(request: Request, call_next: Any) -> Any:
@@ -608,12 +622,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.api_route("/donate", methods=["GET", "HEAD"], include_in_schema=False)
     async def donate() -> HTMLResponse:
-        address = await btlabs_public.address()
+        # No addresses in the site file: no page, as there is no footer link to it.
+        if not settings.site.donate:
+            raise HTTPException(status_code=404)
         return HTMLResponse(
             render_donate(
                 settings=settings,
-                epicbox_address=address,
-                epicbox_qr_svg=btlabs_public.qr(address),
+                live_address=await signed_public.address() if signed_public else None,
             ),
             headers={"cache-control": "no-store", **security_headers()},
         )

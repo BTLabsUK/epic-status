@@ -117,7 +117,7 @@ Deliberately thin, by the user's explicit instruction: **UI and design quality i
 priority, branding and marketing are not.** Do not invent a brand programme.
 
 - Name on the page is Epic-forward: "Epic Cash Status" via `SITE_NAME`.
-- btlabs is credited in the footer only.
+- The operator is credited in the footer only, from the `credit` key of the site file.
 - Montserrat is the incumbent display face, bundled under OFL 1.1. Self-hosting is
   binding; the choice of face is incumbent, not declared binding.
 - Voice: plain, technical, unhedged. The README is the reference register — it states

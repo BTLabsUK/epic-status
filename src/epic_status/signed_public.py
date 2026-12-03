@@ -1,10 +1,11 @@
-"""BT Labs' own donation address, read from the signed public file `btlabs.json`.
+"""The operator's current Epicbox address, read from a signed public file.
 
-The file is a DSSE envelope signed with Ed25519 (FORMAT.md §5 of the btlabs-public
-repository). This module fetches it, verifies it the way a wallet does, and keeps the
-last accepted copy on disk. A fetch or verify failure is only logged: the page serves
-the last good copy, and with none it serves the bundled address. Keys are the keyring
-shipped in `keys/`; nothing is ever fetched for trust.
+The file is a DSSE envelope signed with Ed25519 (the signed-public-file format, FORMAT.md
+§5). This module fetches it, verifies it the way a wallet does, and keeps the last
+accepted copy on disk. A fetch or verify failure is only logged: the page serves the last
+good copy, and with none it serves the address from the site file. The keyring comes from
+the site file; nothing is ever fetched for trust. Without a `[signed_public]` table in the
+site file none of this runs.
 """
 
 from __future__ import annotations
@@ -31,11 +32,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 log = logging.getLogger(__name__)
 
-PAYLOAD_TYPE = "application/vnd.btlabs.public+json"
 MAX_BYTES = 65536
 MAX_SIGNATURES = 8
 MAX_VALIDITY = timedelta(days=400)
-KEYRING_FILE = Path(__file__).parent / "keys" / "btlabs-keyring.json"
 
 _TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
 _KEYID = re.compile(r"[0-9a-f]{16}\Z")
@@ -90,7 +89,7 @@ def _pae(payload_type: str, body: bytes) -> bytes:
     return b"DSSEv1 %d %s %d %s" % (len(t), t, len(body), body)
 
 
-def load_keyring(path: Path = KEYRING_FILE) -> dict[str, dict[str, Any]]:
+def load_keyring(path: Path) -> dict[str, dict[str, Any]]:
     """{keyid: {rank, raw}}, with each keyid checked against its public key."""
     ring: dict[str, dict[str, Any]] = {}
     for key in json.loads(path.read_text("utf-8"))["keys"]:
@@ -101,11 +100,11 @@ def load_keyring(path: Path = KEYRING_FILE) -> dict[str, dict[str, Any]]:
     return ring
 
 
-def extract_address(payload: dict[str, Any]) -> str:
+def extract_address(payload: dict[str, Any], entry_id: str) -> str:
     for entry in payload.get("donations", []):
         if (
             isinstance(entry, dict)
-            and entry.get("id") == "btlabs"
+            and entry.get("id") == entry_id
             and entry.get("coin") == "epic"
             and entry.get("network") == "mainnet"
             and entry.get("method") == "epicbox"
@@ -123,6 +122,7 @@ def verify(
     state: dict[str, Any] | None,
     now: datetime,
     *,
+    payload_type: str,
     check_expiry: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """FORMAT.md §5. Returns (payload, new state); raises Rejected(reason).
@@ -150,7 +150,7 @@ def verify(
             parsed.append((s["keyid"], raw_sig))
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise Rejected("malformed") from None
-    if ptype != PAYLOAD_TYPE:
+    if ptype != payload_type:
         raise Rejected("wrong_type")
 
     stored_revoked = set(state["revoked"]) if state else set()
@@ -229,7 +229,7 @@ def _state_ok(state: object) -> bool:
 
 
 def qr_svg(address: str) -> str:
-    """The Epicbox QR in the look of the static SVGs in /static/qr."""
+    """A QR code as an inline SVG: dark on white, two modules of quiet zone."""
     buf = io.BytesIO()
     segno.make(address, error="m").save(
         buf, kind="svg", scale=1, border=2, dark="#0b0d10", light="#fff", xmldecl=True
@@ -237,7 +237,7 @@ def qr_svg(address: str) -> str:
     return buf.getvalue().decode("utf-8")
 
 
-class BtlabsPublic:
+class SignedPublic:
     """The Epicbox address in use, fresh within `ttl` seconds, never failing."""
 
     def __init__(
@@ -246,7 +246,9 @@ class BtlabsPublic:
         url: str,
         fallback: str,
         cache_path: Path,
-        keyring: dict[str, dict[str, Any]] | None = None,
+        keyring: dict[str, dict[str, Any]],
+        payload_type: str,
+        entry_id: str,
         ttl: float = 120.0,
         retry: float = 30.0,
         timeout: float = 5.0,
@@ -257,7 +259,8 @@ class BtlabsPublic:
         self._url = url
         self._fallback = fallback
         self._cache_path = cache_path
-        self._ring = keyring if keyring is not None else load_keyring()
+        self._ring = keyring
+        self._payload_type, self._entry_id = payload_type, entry_id
         self._ttl, self._retry, self._timeout = ttl, retry, timeout
         self._client = client
         self._clock, self._now = clock, now
@@ -265,7 +268,6 @@ class BtlabsPublic:
         self._state: dict[str, Any] | None = None
         self._address: str | None = None
         self._next_fetch = 0.0
-        self._qr: dict[str, str] = {}
         self._loaded = False
 
     # -- disk copy ------------------------------------------------------------
@@ -279,20 +281,23 @@ class BtlabsPublic:
                 raise Rejected("malformed")
             data = saved["envelope"].encode("utf-8")
             # Not re-checked for expiry: it was valid when accepted (§5).
-            payload, state = verify(data, self._ring, saved["state"], self._now(), check_expiry=False)
+            payload, state = verify(
+                data, self._ring, saved["state"], self._now(),
+                payload_type=self._payload_type, check_expiry=False,
+            )
             if state["serial"] != saved["state"]["serial"] or state["digest"] != saved["state"]["digest"]:
                 raise Rejected("rollback")
-            self._address = extract_address(payload)
+            self._address = extract_address(payload, self._entry_id)
             self._state = state
         except FileNotFoundError:
             pass
         except (OSError, ValueError, KeyError, TypeError, Rejected) as exc:
-            log.warning("btlabs.json cached copy unusable: %s", exc)
+            log.warning("signed public file: cached copy unusable: %s", exc)
 
     def _save_disk(self, data: bytes, state: dict[str, Any]) -> None:
         try:
             self._cache_path.parent.mkdir(parents=True, exist_ok=True)
-            fd, tmp = tempfile.mkstemp(dir=self._cache_path.parent, prefix=".btlabs-public-")
+            fd, tmp = tempfile.mkstemp(dir=self._cache_path.parent, prefix=".signed-public-")
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as fh:
                     json.dump({"envelope": data.decode("utf-8"), "state": state}, fh)
@@ -301,7 +306,7 @@ class BtlabsPublic:
                 os.unlink(tmp)
                 raise
         except (OSError, UnicodeDecodeError) as exc:
-            log.warning("btlabs.json copy not stored: %s", exc)
+            log.warning("signed public file: copy not stored: %s", exc)
 
     # -- network --------------------------------------------------------------
 
@@ -326,10 +331,10 @@ class BtlabsPublic:
     async def _refresh(self) -> None:
         try:
             data = await asyncio.wait_for(self._fetch(), self._timeout)
-            payload, state = verify(data, self._ring, self._state, self._now())
-            address = extract_address(payload)
+            payload, state = verify(data, self._ring, self._state, self._now(), payload_type=self._payload_type)
+            address = extract_address(payload, self._entry_id)
         except (httpx.HTTPError, Rejected, OSError, TimeoutError) as exc:
-            log.warning("btlabs.json not accepted: %s", exc or type(exc).__name__)
+            log.warning("signed public file not accepted: %s", exc or type(exc).__name__)
             self._next_fetch = self._clock() + self._retry
             return
         if self._state is None or state != self._state:
@@ -345,11 +350,3 @@ class BtlabsPublic:
                 if self._clock() >= self._next_fetch:
                     await self._refresh()
         return self._address or self._fallback
-
-    def qr(self, address: str) -> str:
-        """Cached per address; there are only ever one or two."""
-        if address not in self._qr:
-            if len(self._qr) >= 8:
-                self._qr.clear()
-            self._qr[address] = qr_svg(address)
-        return self._qr[address]

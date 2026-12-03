@@ -42,13 +42,26 @@ CREDITS: Sequence[tuple[str, str, str]] = (
 
 
 def read_payload(path: Path) -> dict[str, Any] | None:
-    """The payload of one of our DSSE files, or None if it is missing or unreadable."""
+    """The payload of one of the published files, or None if it is missing or unreadable.
+
+    A signed file is a DSSE envelope around the payload; an instance without a signing key
+    publishes the payload itself. Both read the same here (the board only displays them)."""
     try:
-        env = json.loads(path.read_bytes())
-        payload = json.loads(base64.b64decode(env["payload"], validate=True))
+        doc = json.loads(path.read_bytes())
+        if isinstance(doc, dict) and "payloadType" in doc:
+            doc = json.loads(base64.b64decode(doc["payload"], validate=True))
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return payload if isinstance(payload, dict) else None
+    return doc if isinstance(doc, dict) else None
+
+
+def is_signed(path: Path) -> bool:
+    """True when the file is a DSSE envelope, False for a plain payload or a missing file."""
+    try:
+        doc = json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return False
+    return isinstance(doc, dict) and "payloadType" in doc
 
 
 def read_health(out: Path) -> dict[str, Any] | None:
@@ -190,6 +203,7 @@ def view(out: Path, now: datetime) -> dict[str, Any]:
     series = ((hist or {}).get("series") or {}).get("7d")
     return {
         "available": health is not None,
+        "signed": is_signed(out / "latest.json"),
         "as_of": (health or {}).get("as_of"), "age": fmt_age(age),
         "fresh": age is not None and age < 600,
         "price": fmt_price(epic.get("usd")), "usd": epic.get("usd"),

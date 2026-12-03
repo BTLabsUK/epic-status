@@ -50,17 +50,6 @@ operator = "epicnet.us"
 # with its own relay on 155.138.197.0 (Vultr).
 notes = "Shares a host with epicbox.epicnet.us"
 
-[[node]]
-slug = "node.btlabs.uk"
-display_host = "node.btlabs.uk"
-# No port: the node's API listens on 127.0.0.1:3413 only and nginx fronts it on
-# 443. Answered get_tip in 41 ms. This is the deployment shape to recommend to
-# operators, and the reason `endpoint` is a URL.
-endpoint = "https://node.btlabs.uk"
-operator = "btlabs"
-ours = true
-country = "GB"
-
 # Four addresses were listed here as "documented seeds" and have been removed.
 # They were never seeds. They come from a commented-out example inside the node's
 # own config generator (config/src/comments.rs:272 in EpicCash/epic), which shows
@@ -77,20 +66,6 @@ country = "GB"
 #
 # Their history is preserved: reconcile_seeds disables a removed seed rather than
 # deleting it, so the rows stay in `checks`.
-
-[[node]]
-slug = "floo-node.btlabs.uk"
-display_host = "floo-node.btlabs.uk"
-chain = "floonet"
-# Same deployment shape as node.btlabs.uk: the node's API on loopback, nginx on
-# 443. Answered get_tip in 44 ms at height 390 running 4.0.4 — a young chain, and
-# the reason chains are scored separately. Judged against floonet's own tip, so
-# being three and a half million blocks below mainnet is not a fault.
-endpoint = "https://floo-node.btlabs.uk"
-operator = "btlabs"
-ours = true
-country = "GB"
-notes = "Floonet node. Serves the floonet explorer and wallet"
 
 # ------------------------------------------------------------------- epicbox
 #
@@ -129,31 +104,6 @@ country = "FI"
 # Fastest of the three that answered, ~590 ms. Hetzner Finland.
 notes = "Used by Stack Wallet mobile"
 
-[[epicbox]]
-slug = "epicbox.btlabs.uk"
-display_host = "epicbox.btlabs.uk"
-endpoint = "wss://epicbox.btlabs.uk:443/"
-operator = "btlabs"
-label = "BT Labs Epicbox"
-ours = true
-country = "GB"
-# Challenge frame in 50 ms, protocol 3.0.0.
-#
-# The name has no hyphen on purpose, and the alternatives are worth recording
-# because both are already configured on this host and both are wrong here:
-# `floo-epicbox.btlabs.uk` is refused by this service's own submit validator,
-# since Epicbox addresses admit only letters, digits and dots — a wallet cannot
-# parse an address on a hyphenated relay even though the socket answers perfectly.
-# `epicbox.btlabs.uk` resolved and served TLS but refused the websocket upgrade
-# with HTTP 400 until 2026-10-29 (see below); it is now the relay endpoint.
-#
-# 2026-10-29: listed with the mainnet relays, not under floonet. The relay is
-# network-agnostic (an Epicbox queue is keyed by public key, whatever the chain).
-# Same day: the relay's epicbox_domain was switched to epicbox.btlabs.uk, and
-# flooepicbox.btlabs.uk now refuses the websocket. The row (id 29) was renamed in
-# the database as well as here, so it keeps its history from flooepicbox.
-notes = "BT Labs relay, for mainnet and floonet wallets"
-
 # 2026-11-22: the relays that run Epicmail are also reachable as `epicmail.<domain>`. Both
 # names are listed: `epicmail.` is the row in the Epicmail part of the relay table, and the
 # `epicbox.` name, kept for wallets that have the old address, moves to the folded Epicbox
@@ -190,18 +140,8 @@ endpoint = "wss://epicmail.iniaku.my.id:443/"
 operator = "Iniaku pool"
 notes = "Same relay as epicbox.iniaku.my.id"
 
-[[epicbox]]
-slug = "epicmail.btlabs.uk"
-display_host = "epicmail.btlabs.uk"
-endpoint = "wss://epicmail.btlabs.uk:443/"
-operator = "btlabs"
-label = "BT Labs Epicmail"
-ours = true
-country = "GB"
-notes = "Same relay as epicbox.btlabs.uk, for mainnet and floonet wallets"
-
-# Three relays were listed here and have been removed: epicbox.fastepic.eu and
-# epicbox.btlabs.tech, neither of which resolves, and epicbox.51pool.online,
+# Three relays were listed here and have been removed: epicbox.fastepic.eu and one
+# other name, neither of which resolves, and epicbox.51pool.online,
 # which resolves but times out during the handshake. None ever completed one.
 # They appear in the relay software's hardcoded server list, so wallets may still
 # be pointed at them — but a row that has never once been green reports nothing

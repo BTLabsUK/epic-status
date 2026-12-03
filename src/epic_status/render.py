@@ -44,6 +44,8 @@ from .probes.pool import ADAPTERS
 from .quickcheck import QuickCheckResult
 from .rates import board as rates_board
 from .score import version_behind
+from .signed_public import qr_svg
+from .site import Site
 from .web import onion_request
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -647,6 +649,22 @@ def _chain_links(chain: Chain, chains: Sequence[Chain], page: str) -> list[Chain
     return links
 
 
+def _footer_credit(site: Site) -> list[Markup]:
+    """The footer's last line as parts, each already escaped: credit, Donate, contact, links."""
+    parts: list[Markup] = []
+    if site.credit:
+        parts.append(Markup.escape(site.credit))
+    if site.donate:
+        parts.append(Markup('<a href="/donate">Donate</a>'))
+    if site.contact_email:
+        parts.append(
+            Markup('Contact: <a href="mailto:{0}">{0}</a>').format(site.contact_email)
+        )
+    for link in site.links:
+        parts.append(Markup('<a href="{}">{}</a>').format(link.url, link.label))
+    return parts
+
+
 def _base_context(
     snapshot: Snapshot | None,
     settings: Settings,
@@ -700,6 +718,9 @@ def _base_context(
         # The footer's "Also on Tor" row is left out on the onion itself. See
         # `web.onion_request` for how the request is told apart.
         "onion": onion_request.get(),
+        "onion_url": settings.onion_url,
+        "site": settings.site,
+        "foot_by": _footer_credit(settings.site),
         "generated_at": snapshot.generated_at if snapshot else None,
         "State": State,
         "Kind": Kind,
@@ -1072,13 +1093,13 @@ def render_api(*, settings: Settings) -> str:
                 '    "count": 3,\n'
                 '    "total_monitored": 3,\n'
                 '    "refreshed_every_s": 5.0,\n'
-                '    "measured_from": "btlabs-lon",\n'
+                '    "measured_from": "prober-1",\n'
                 '    "docs": "' + base + '/api"\n'
                 "  },\n"
                 '  "generated_at": "2026-09-22T18:10:14Z",\n'
                 '  "chain": "mainnet",\n'
                 '  "tip_height": 3721882,\n'
-                '  "nodes": ["https://node.btlabs.uk", ...]\n'
+                '  "nodes": ["https://node.example.org", ...]\n'
                 "}"
             ),
         },
@@ -1240,7 +1261,7 @@ def render_api(*, settings: Settings) -> str:
                 "{\n"
                 '  "service": "epic-status",\n'
                 '  "version": "0.1.0",\n'
-                '  "prober_id": "btlabs-lon",\n'
+                '  "prober_id": "prober-1",\n'
                 '  "has_data": true,\n'
                 '  "stale": false,\n'
                 '  "generated_at": "2026-09-22T18:16:27Z"\n'
@@ -1374,57 +1395,28 @@ def _bar_class(value: float | None) -> str:
     return "bad"
 
 
-DONATE_ADDRESSES = (
-    {
-        "label": "Epicbox",
-        "note": "Send over Epicbox.",
-        "value": "esWxboBPMgL4RqufRYcGUJ7t6YVWGvyuid6xRM62UkRzSb3jUcNK@epicbox.btlabs.uk",
-        "qr": "epicbox",
-    },
-    {
-        "label": "epic1",
-        "note": "For wallets that pay epic1 addresses.",
-        "value": "epic1qx2awq8f9gu0txadk74sdzn36r64ghe5p8ah2krwyjgmwx3j7kh3kqlw3vfphq36p9zhzlcu2e2jjtltge3ywperwkm7cwq9kcau8rvhcs6aq3hm",
-        "qr": "epic1",
-    },
-    {
-        "label": "HTTPS",
-        "note": "BT Labs on the web.",
-        "value": "https://wallet.btlabs.uk",
-        "qr": "https",
-    },
-    {
-        "label": "Tor",
-        "note": "The same, as an onion service.",
-        "value": "http://4ulfddx7retnirrzmvdp62xg5w4wunvj5nuivwnpzghrlaqobxiwvcqd.onion",
-        "qr": "tor",
-    },
-)
+@lru_cache(maxsize=32)
+def _qr_data_uri(value: str) -> str:
+    encoded = base64.b64encode(qr_svg(value).encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded}"
 
 
-def render_donate(
-    *,
-    settings: Settings,
-    epicbox_address: str | None = None,
-    epicbox_qr_svg: str | None = None,
-) -> str:
-    """The donate page: a thank-you and the addresses, no snapshot needed.
+def render_donate(*, settings: Settings, live_address: str | None = None) -> str:
+    """The donate page: a thank-you and the addresses from the site file, no snapshot needed.
 
-    The Epicbox address comes from BT Labs' signed public file (see `btlabs_public`) and
-    its QR is drawn from it; both fall back to the entry in `DONATE_ADDRESSES`. The QR is
-    inlined, so no cache can show the QR of an address that has since changed.
+    An address marked `live` shows `live_address` (the signed public file's current one)
+    when there is one, else the value written in the site file. Every QR is drawn from the
+    value shown and inlined, so no cache can show the QR of an address that has since changed.
     """
     addresses = []
-    for base in DONATE_ADDRESSES:
-        entry: dict[str, str | None] = {**base, "qr_src": None}
-        if entry["qr"] == "epicbox" and epicbox_address:
-            entry["value"] = epicbox_address
-            if epicbox_qr_svg:
-                encoded = base64.b64encode(epicbox_qr_svg.encode("utf-8")).decode("ascii")
-                entry["qr_src"] = f"data:image/svg+xml;base64,{encoded}"
-        addresses.append(entry)
+    for entry in settings.site.donate:
+        value = live_address if entry.live and live_address else entry.value
+        addresses.append(
+            {"label": entry.label, "note": entry.note, "value": value, "qr_src": _qr_data_uri(value)}
+        )
     context = _base_context(None, settings)
     context["donate_addresses"] = addresses
+    context["donate_intro"] = settings.site.donate_intro
     return _environment().get_template("donate.html").render(**context)
 
 
@@ -1581,4 +1573,5 @@ def render_rates(
     """The Rates page (rates/board.py): the collector's price, sources and files."""
     context = _base_context(snapshot, settings, chain=Chain.MAINNET, chains=chains, page="rates")
     context["r"] = rates_board.view(settings.rates_dir, now or datetime.now(UTC))
+    context["rates_key_name"] = settings.site.rates.key_name
     return _environment().get_template("rates.html").render(**context)

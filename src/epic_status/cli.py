@@ -238,7 +238,9 @@ def list_targets(
 ) -> None:
     """Show the committed seed registry, without touching the database."""
     settings = get_settings()
-    for target in load_seed_targets(targets_file or settings.targets_file):
+    for target in load_seed_targets(
+        targets_file or settings.targets_file, None if targets_file else settings.targets_extra
+    ):
         ours = " [verified]" if target.verified else ""
         typer.echo(
             f"{target.kind.value:8} {target.display_host:28} {target.endpoint}{ours}"
@@ -254,7 +256,7 @@ def init_db() -> None:
     """
     settings = get_settings()
     db = Database(settings.db, settings.prober_id)
-    db.reconcile_seeds(load_seed_targets(settings.targets_file))
+    db.reconcile_seeds(load_seed_targets(settings.targets_file, settings.targets_extra))
     count = db.conn.execute(
         "SELECT COUNT(*) AS n FROM targets WHERE enabled = 1"
     ).fetchone()["n"]
@@ -374,7 +376,7 @@ def admin_password(
 
 @app.command("prober-key")
 def prober_key(
-    prober_id: Annotated[str, typer.Argument(help="Name of the remote prober, e.g. btlabs-fra.")],
+    prober_id: Annotated[str, typer.Argument(help="Name of the remote prober, e.g. prober-2.")],
 ) -> None:
     """Generate a shared secret for a remote prober.
 
@@ -396,7 +398,7 @@ def prober_key(
 
 @app.command("push")
 def push(
-    hub: Annotated[str, typer.Option(help="Base URL of the hub, e.g. https://status.btlabs.uk.")],
+    hub: Annotated[str, typer.Option(help="Base URL of the hub, e.g. https://status.example.org.")],
     prober_id: Annotated[str, typer.Option("--id", help="This prober's name on the hub.")],
     interval: Annotated[float, typer.Option(help="Seconds between rounds.")] = 30.0,
     once: Annotated[bool, typer.Option(help="One round, then exit.")] = False,

@@ -1,0 +1,61 @@
+# Site branding for one epic-status instance. Every key is optional.
+#
+#   EPIC_STATUS_SITE_FILE=./config/site.toml
+#
+# With no file the page is a neutral "Epic Cash Status": no credit line, no Donate page,
+# no onion row. Relative paths in this file are read from this file's own directory.
+# A value set in the environment (EPIC_STATUS_SITE_NAME, EPIC_STATUS_SITE_URL,
+# EPIC_STATUS_ONION_URL, EPIC_STATUS_SOURCE_URL) wins over the same key here.
+
+# Page title and header.
+name = "Example Epic Status"
+url = "https://status.example.org"
+
+# Your onion mirror. Adds a Tor row to the footer (hidden for readers already on it).
+# onion_url = "http://youraddress.onion"
+
+# Footer "Source" link. Point it at your fork if you change the code.
+# source_url = "https://github.com/your-org/epic-status"
+
+# The first part of the footer's last line.
+credit = "Run by Example for Epic Cash"
+contact_email = "status@example.org"
+
+# Intro on the Donate page.
+donate_intro = "Donations help keep this page running. Thank you."
+
+# More footer links, after "Donate" and the contact address.
+[[links]]
+label = "Privacy"
+url = "https://example.org/privacy/"
+
+# --- Donate page. No [[donate]] entry: no page, no footer link.
+
+[[donate]]
+label = "Epicbox"
+value = "yourepicboxaddress@epicbox.example.org"
+note = "Send over Epicbox."
+# Show the address from the signed public file below once one verifies; `value` is shown
+# before the first fetch and whenever none verifies. Needs [signed_public].
+live = true
+
+[[donate]]
+label = "HTTPS"
+value = "https://wallet.example.org"
+note = "Our wallet on the web."
+
+# --- Optional: follow a signed file instead of hard-coding the Epicbox address.
+# The file is a DSSE envelope (Ed25519). Only keys in the keyring are trusted.
+[signed_public]
+url = "https://example.org/public.json"
+keyring = "keyring.json"          # {"keys": [{"keyid", "rank", "public_key", "label"}]}
+payload_type = "application/vnd.example.public+json"
+entry_id = "example"              # the donations[].id whose Epicbox address is read
+
+# --- Rates. All optional. With no signing key the collector writes plain JSON and the
+# Rates page says so.
+[rates]
+source_id = "example-status"      # the "source" field of the legacy price.json
+user_agent = "example-status-rates/1"
+key_name = "the Example rates key" # how the Rates page names the key
+keyring = "rates-keyring.json"     # public keys for `epic-status rates verify`

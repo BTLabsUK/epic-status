@@ -24,6 +24,32 @@ Copy `.env.example` values you need into the unit's `Environment=` lines (see th
 every `EPIC_STATUS_*` setting). Keep secrets, such as the admin password hash, in an
 `EnvironmentFile=` that only root can read, never in the unit file.
 
+## Make it yours
+
+With no further settings the page is a neutral "Epic Cash Status". Branding is one optional
+TOML file, and extra monitored servers are another. Their paths go in `/opt/epic-status/.env`,
+which both the service and the rates collector read because they run in that directory:
+
+```sh
+cp config/site.example.toml config/site.toml        # edit: name, credit, contact, Donate page
+cp config/targets.toml config/targets-extra.toml    # keep only your own rows
+printf '%s\n' 'EPIC_STATUS_SITE_FILE=/opt/epic-status/config/site.toml' \
+  'EPIC_STATUS_TARGETS_EXTRA=/opt/epic-status/config/targets-extra.toml' \
+  | sudo -u epic-status tee /opt/epic-status/.env
+```
+
+`.env` is gitignored. Keep your site and targets files out of git too (a private branch or a
+path outside the clone). Rows in the extra file must not repeat a slug in `targets.toml`. Plain keys in the
+site file go before its `[[links]]` and `[[donate]]` tables. A bad site file stops the service
+at start, with the line in the log. What each part does without its setting:
+
+| Part | Without it | With it |
+|---|---|---|
+| Tor onion mirror | No onion row in the footer | `onion_url`, and the steps below |
+| Donate page | `/donate` is 404, no footer link | `[[donate]]` entries |
+| Rates collector | No `/api/v1/rates/` files | The collector, below |
+| Rates signing | Plain JSON files, the Rates page says so | A key for the collector |
+
 ## Service
 
 ```sh
@@ -60,7 +86,8 @@ Edit `server_name`, the certificate paths and the upstream port first. The zone 
 ## Rates collector (optional)
 
 `ops/systemd/epic-rates.service` and `epic-rates.timer` run the collector once a minute.
-See [docs/rates.md](docs/rates.md) for the settings and the signing key.
+Without a signing key it writes plain JSON; set `EPIC_STATUS_RATES_REQUIRE_SIGNING=true` to
+make it refuse instead. See [docs/rates.md](docs/rates.md) for the settings and the signing key.
 
 ## Updating
 

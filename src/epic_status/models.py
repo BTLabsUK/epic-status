@@ -7,7 +7,7 @@ these before any other module sees it. Nothing downstream handles a raw dict.
 The one modelling decision worth flagging: a target's endpoint is a *URL*, not a
 host and port. Public Epic nodes are deployed both ways in the wild — some expose
 the node's own listener directly on 3413 (node.epiccash.com), others keep the
-listener on loopback and front it with nginx on 443 (node.btlabs.uk). A host:port
+listener on loopback and front it with nginx on 443 (node.example.org). A host:port
 model silently fails on the second, which is the *better* deployment.
 """
 
