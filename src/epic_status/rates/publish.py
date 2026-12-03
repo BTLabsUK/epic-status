@@ -142,7 +142,7 @@ class Converter:
         self.conn = conn
         self._fx_days: list[int] = []
         self._fx_rates: list[float] = []
-        self._coin: dict[int, dict[int, float]] = {}
+        self._coin: dict[tuple[int, int], dict[int, float]] = {}
         if kind in ("fiat", "metal") and code != "usd":
             for day, rate in store.fx_history(conn, code.upper()):
                 d = date.fromisoformat(day)
@@ -150,9 +150,9 @@ class Converter:
                 self._fx_rates.append(rate)
 
     def coin(self, res: int, since: int) -> dict[int, float]:
-        if res not in self._coin:
-            self._coin[res] = store.series(self.conn, res, self.code, since)
-        return self._coin[res]
+        if (res, since) not in self._coin:
+            self._coin[(res, since)] = store.series(self.conn, res, self.code, since)
+        return self._coin[(res, since)]
 
     def factor(self, ts: int, res: int, step: int, since: int) -> float | None:
         if self.code == "usd":
