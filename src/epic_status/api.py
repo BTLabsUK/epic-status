@@ -68,9 +68,12 @@ from .render import (
     render_history,
     render_mining,
     render_quickcheck_result,
+    render_rates,
     render_submit,
 )
 from .notify import Notifier
+from .rates import board as rates_board
+from .rates import config as rates_config
 from .server_icons import IconOrigin, IconRejected, IconStatus, IconStore, UploadLimiter
 from .submit import SubmissionError, Validator, accept
 from .submit import normalise as normalise_host
@@ -92,6 +95,7 @@ _FEED_EVENTS = 50
 _OCCURRENCE_TIMES = 50
 
 _ICON_PRUNE_INTERVAL_S = 3600.0
+_RATES_WATCH_INTERVAL_S = 60.0
 """How often rejected and replaced icons past their retention are deleted."""
 
 #: Routes that take an image upload, and so a body larger than a form of text. Each is
@@ -282,7 +286,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             release_task = asyncio.create_task(service.releases.run(), name="releases")
             prune_task = asyncio.create_task(_run_icon_prune(service), name="icon-prune")
-            tasks = (poll_task, validate_task, release_task, prune_task)
+            rates_task = asyncio.create_task(_run_rates_watch(service), name="rates-watch")
+            tasks = (poll_task, validate_task, release_task, prune_task, rates_task)
             try:
                 yield
             finally:
@@ -498,6 +503,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         snap = json.loads(_mining_body("now:" + chain.value, lambda: service.poller.mining.snapshot(chain, icon_url=_mining_icon)))
         hist = json.loads(_mining_body(f"hist:{chain.value}:24h", lambda: service.poller.mining.history(chain, "24h")))
         html = render_mining(snapshot=service.snapshot_for(chain), settings=settings, mining=snap, history=hist, chains=service.chains())
+        return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
+
+    @app.api_route("/rates", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
+    async def rates_page() -> HTMLResponse:
+        """The rates collector's output as a page (rates/board.py): the EPIC price and how
+        it was made, the majors, FX coverage, every source's health, the files, credits."""
+        html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.chains())
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
     @app.api_route("/feed.atom", methods=["GET", "HEAD"], include_in_schema=False)
@@ -1292,6 +1304,31 @@ async def _read_public_icon(
         return await server_icons.read_upload(upload, cfg), None
     except IconRejected as exc:
         return None, str(exc)
+
+
+async def _run_rates_watch(service: Service) -> None:
+    """Operator alarms for the rates collector (rates/board.py). Off on an instance with
+    no rates output directory, or when rates.toml cannot be read: the board does not
+    depend on the collector, and must not stop for it."""
+    out = service.settings.rates_dir
+    if not out.is_dir():
+        log.info("rates watch off: %s is not a directory", out)
+        return
+    try:
+        alarms = rates_config.load(service.settings.rates_config).alarms
+    except Exception:  # noqa: BLE001 - a broken rates.toml must not take the board down
+        log.exception("rates watch off: %s unreadable", service.settings.rates_config)
+        return
+    watcher = rates_board.Watcher(service.notifier.rates)
+    while True:
+        try:
+            health = await asyncio.to_thread(rates_board.read_health, out)
+            await watcher.check(rates_board.problems(health, datetime.now(UTC), alarms))
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("rates watch failed")
+        await asyncio.sleep(_RATES_WATCH_INTERVAL_S)
 
 
 async def _run_icon_prune(service: Service) -> None:
