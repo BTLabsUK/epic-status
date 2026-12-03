@@ -11,9 +11,12 @@
 
   The globe (static/globe.js) is decoration over prices the page already shows. Its mount
   is the "1 EPIC in" panel of the hero: the script finds `data-rates-globe`, draws over
-  the list and keeps the list for screen readers. Without the script, or whenever it
-  gives up, the panel stays the list. `globe_enabled` (config: rates_globe_enabled) is its
-  off switch: off, the page carries no attribute, stylesheet or script for it.
+  the list and keeps the list for screen readers. Until the globe is up, the panel is
+  `is-pending`: the globe's place is held by an empty disc (`.rg-wait`) so nothing moves
+  when it lands. The wait is a CSS animation in globe.css: when it ends, or the script
+  gives up first, the panel is the list. `globe_enabled` (config: rates_globe_enabled) is
+  its off switch: off, the page carries no attribute, stylesheet or script for it, and the
+  list shows at once.
 #}
 
 {% block head %}
@@ -66,11 +69,12 @@
     <p class="hero-stamp rt-stamp">Updated {{ h.age }}{% if h.as_of %}, <time datetime="{{ h.as_of.iso }}">{{ h.as_of.text }}</time>{% endif %}</p>
   </div>
   {% if r.world %}
-  <div class="qc rt-world"{% if globe_enabled %} data-rates-globe data-globe-src="/static/globe.json?v={{ asset_v }}"{% endif %}>
+  <div class="qc rt-world{% if globe_enabled %} is-pending{% endif %}"{% if globe_enabled %} data-rates-globe data-globe-src="/static/globe.json?v={{ asset_v }}"{% endif %}>
     <h2 class="qc-title" id="rt-world-title">1 EPIC in</h2>
     <ul class="rt-world-list" aria-labelledby="rt-world-title">
       {% for c in r.world %}{{ cell(c) }}{% endfor %}
     </ul>
+    {% if globe_enabled %}<div class="rg-wait" aria-hidden="true"><span></span></div>{% endif %}
   </div>
   {% endif %}
 </section>

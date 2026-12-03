@@ -5,6 +5,166 @@
    board's tokens under local names so the canvas can read them and the theme switch
    repaints it. Gold is the brand mark here, as everywhere: a pin, never a state. */
 
+/* Waiting for the globe (`.rt-world.is-pending`, set by the page). The panel takes the
+   globe's shape before the script runs, and `.rg-wait`, an empty disc the size and place
+   of the one the script will draw, holds its place. Nothing moves when the globe lands.
+
+   The wait is the `rg-pending-*` animations: they hold that shape for their duration and
+   nothing after it, so when they end the panel is the plain list again, with or without
+   a script. globe.js ends them early either way: it swaps `is-pending` for `is-globe`
+   when the globe is drawn, or drops it when it gives up. It reads the grace from the
+   panel's animation-duration, so the 3s here is the only place it is set.
+
+   Beside the price (1100px and up) the disc and the globe lie over the list in one grid
+   cell, so the panel is as tall in all three states and the hero never changes height.
+   Stacked, the list stays above the disc as it stays above the globe; a fallback there
+   takes the disc's room back, which is the one move left and happens only on failure. */
+.rt-world {
+  --rg-h: 20rem;
+}
+
+.rg-wait {
+  display: grid;
+  place-items: center;
+  height: 0;
+  overflow: hidden;
+}
+
+.rg-wait span {
+  --rg-disc: var(--s2);
+
+  box-sizing: border-box;
+  width: min(calc(var(--rg-h) - 20px), 80%);
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--rg-disc);
+}
+
+[data-theme='light'] .rg-wait span {
+  --rg-disc: var(--bg);
+}
+
+.rt-world.is-globe .rg-wait {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  .rt-world.is-pending {
+    animation: rg-pending-panel 3s linear;
+  }
+
+  .rt-world.is-pending .qc-title {
+    animation: rg-pending-hide 3s linear;
+  }
+
+  .rt-world.is-pending .rg-wait {
+    animation: rg-pending-room 3s linear;
+  }
+}
+
+@media (min-width: 1100px) {
+  .rt-world[data-rates-globe] {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+
+  .rt-world[data-rates-globe] > .qc-title {
+    grid-area: 1 / 1;
+  }
+
+  .rt-world[data-rates-globe] > .rt-world-list {
+    grid-area: 2 / 1;
+  }
+
+  .rt-world[data-rates-globe] > .rg,
+  .rt-world[data-rates-globe] > .rg-wait {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+  }
+
+  .rg-wait {
+    height: var(--rg-h);
+    visibility: hidden;
+  }
+
+  .rt-world.is-pending {
+    animation: rg-pending-frame 3s linear;
+  }
+
+  .rt-world.is-pending .qc-title,
+  .rt-world.is-pending .rt-world-list {
+    animation: rg-pending-fade 3s linear;
+  }
+
+  .rt-world.is-pending .rg-wait {
+    animation: rg-pending-show 3s linear;
+  }
+}
+
+/* Stacked: the frame goes, as it does for the globe. */
+@keyframes rg-pending-panel {
+  from,
+  to {
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+  }
+}
+
+/* Out of sight and out of the flow, still read by a screen reader. */
+@keyframes rg-pending-hide {
+  from,
+  to {
+    height: 0;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@keyframes rg-pending-room {
+  from,
+  to {
+    height: var(--rg-h);
+    margin-top: var(--sp-16);
+  }
+}
+
+/* Beside the price: the frame keeps its size and turns invisible. */
+@keyframes rg-pending-frame {
+  from,
+  to {
+    border-color: transparent;
+    background-color: transparent;
+  }
+}
+
+@keyframes rg-pending-fade {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rg-pending-show {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+/* Without JavaScript there is nothing to wait for. */
+@media (scripting: none) {
+  .rt-world.is-pending,
+  .rt-world.is-pending .qc-title,
+  .rt-world.is-pending .rt-world-list,
+  .rt-world.is-pending .rg-wait {
+    animation: none;
+  }
+}
+
 .rg {
   --rg-dot: var(--ink-dim);
   --rg-disc: var(--s2);
@@ -154,6 +314,10 @@
 }
 
 @media (max-width: 700px) {
+  .rt-world {
+    --rg-h: 15rem;
+  }
+
   .rg {
     height: 15rem;
   }

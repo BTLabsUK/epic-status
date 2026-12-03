@@ -20,12 +20,21 @@
  *   failure the wait doubles (up to 16 minutes); a file that does not hold prices is ignored;
  * - anything that goes wrong for good (no data, no stylesheet, an error three times in a
  *   row) takes the globe out again and leaves the server-rendered list in its place.
+ *
+ * The page opens the mount as `is-pending`: an empty disc holds the globe's place (see
+ * globe.css). The globe has until that wait's CSS animation ends to be drawn; after it
+ * the list is shown and stays, so the panel changes once at most. Anything that makes the
+ * globe give up earlier drops `is-pending` at once, so the list never waits for nothing.
  */
 (function () {
   'use strict';
 
   var mount = document.querySelector('[data-rates-globe]');
-  if (!mount || !window.requestAnimationFrame || !window.fetch || !window.TextDecoder) return;
+  if (!mount) return;
+  if (!window.requestAnimationFrame || !window.fetch || !window.TextDecoder) {
+    mount.classList.remove('is-pending');
+    return;
+  }
 
   var DATA_URL = mount.getAttribute('data-globe-src') || '/static/globe.json';
   var RATES_URL = mount.getAttribute('data-rates-src') || '/api/v1/rates/latest.json';
@@ -64,6 +73,7 @@
   var flagFails = 0, flagsOff = false;
   var faults = 0, warned = false;
   var undo = []; // what teardown has to take back
+  var graceTimer = 0;
 
   /* ---------------------------------------------------------------- safety */
 
@@ -95,8 +105,23 @@
     }
     undo = [];
     tags = [];
+    window.clearTimeout(graceTimer);
     if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
-    mount.classList.remove('is-globe');
+    mount.classList.remove('is-globe', 'is-pending');
+  }
+
+  // How long the page still holds the globe's place: what is left of the wait animation
+  // (globe.css). No animation running means the wait is over, or never started because
+  // the stylesheet is missing; either way the list is what shows.
+  function graceLeft() {
+    if (!mount.classList.contains('is-pending')) return 0;
+    var total = parseFloat(getComputedStyle(mount).animationDuration) * 1000 || 3000;
+    if (!mount.getAnimations) return Math.max(0, total - performance.now());
+    var running = mount.getAnimations();
+    for (var i = 0; i < running.length; i++) {
+      if (/^rg-pending-(panel|frame)$/.test(running[i].animationName)) return Math.max(0, total - (running[i].currentTime || 0));
+    }
+    return 0;
   }
 
   // One line in the console for the first error, none after it. Only a frame that draws
@@ -650,6 +675,9 @@
     stage.appendChild(layer);
     stage.appendChild(button);
     mount.appendChild(stage);
+    // One style change: the wait ends and the globe takes its place in the same frame.
+    window.clearTimeout(graceTimer);
+    mount.classList.remove('is-pending');
     mount.classList.add('is-globe');
     if (getComputedStyle(stage).position !== 'relative') return false;
 
@@ -708,6 +736,7 @@
   }
 
   function start() {
+    if (!alive) return;
     if (!build()) { teardown(); return; }
     readColours();
     // Open on the reader's own part of the world, a little left of centre.
@@ -724,6 +753,13 @@
   }
 
   try {
+    // Too late is the same as failed: once the wait is over the list stays.
+    var left = graceLeft();
+    if (!left) { teardown(); return; }
+    graceTimer = window.setTimeout(teardown, left);
+    mount.addEventListener('animationend', function (e) {
+      if (e.target === mount && /^rg-pending-(panel|frame)$/.test(e.animationName)) teardown();
+    });
     seedFromDocument();
     getJson(DATA_URL).then(function (data) {
       unpack(data);

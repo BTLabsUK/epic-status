@@ -288,7 +288,9 @@ async def test_rates_page_globe_and_its_switch(tmp_path: Path, runner: Runner, p
     now = NOW + timedelta(seconds=30)
     on = render_rates(snapshot=None, settings=_settings(tmp_path, paths.out), now=now)
     _csp_safe(on)
-    assert re.search(r'<div class="qc rt-world" data-rates-globe data-globe-src="/static/globe\.json\?v=\w+">', on)
+    # The panel waits for the globe in its shape, with an empty disc where it will be.
+    assert re.search(r'<div class="qc rt-world is-pending" data-rates-globe data-globe-src="/static/globe\.json\?v=\w+">', on)
+    assert '<div class="rg-wait" aria-hidden="true"><span></span></div>' in on
     assert re.search(r'<link rel="stylesheet" href="/static/globe\.css\?v=\w+" />', on)
     assert re.search(r'<script src="/static/globe\.js\?v=\w+" defer></script>', on)
 
@@ -297,6 +299,7 @@ async def test_rates_page_globe_and_its_switch(tmp_path: Path, runner: Runner, p
     off = render_rates(snapshot=None, settings=s, now=now)
     _csp_safe(off)
     assert "globe" not in off
+    assert "is-pending" not in off and "rg-wait" not in off
     assert '<div class="qc rt-world">' in off and 'class="rt-world-list"' in off
     assert off.count('class="rt-cur"') == on.count('class="rt-cur"')
 

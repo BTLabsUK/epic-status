@@ -6004,33 +6004,36 @@ input[data-state='failed'] {
 }
 
 /* With the globe mounted (`is-globe`, set by globe.js) the frame goes and the globe sits bare.
-   Beside the price the list is kept for screen readers only; stacked, it stays above the
-   globe. */
+   Beside the price the globe lies over the list (grid in globe.css): the list and the
+   frame keep their size, invisible, so the panel is as tall as without the globe, and
+   the list stays for screen readers. Stacked, the list stays above the globe. */
 .rt-world.is-globe {
-  padding: 0;
-  border: 0;
   background: none;
 }
-.rt-world.is-globe .qc-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 @media (max-width: 1099px) {
+  .rt-world.is-globe {
+    padding: 0;
+    border: 0;
+  }
+  .rt-world.is-globe .qc-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   /* Stacked, the globe follows the list: room between the last row and its caption. */
   .rt-world.is-globe .rg {
     margin-top: var(--sp-16);
   }
 }
 @media (min-width: 1100px) {
+  .rt-world.is-globe {
+    border-color: transparent;
+  }
+  .rt-world.is-globe .qc-title,
   .rt-world.is-globe .rt-world-list {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    opacity: 0;
   }
 }
 
