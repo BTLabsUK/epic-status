@@ -137,19 +137,19 @@ stored as a price or served.
 - Code: `src/epic_status/rates/`. CLI: `epic-status rates collect | backfill | build-meta |
   keygen | verify | migrate`.
 - Service: `ops/systemd/epic-rates.service` (oneshot) and `epic-rates.timer` (every minute).
-  State in `/var/lib/epic-rates/rates.db`; files in `/var/www/epic-rates` and
-  `/var/www/epic-price/price.json`. The signing key is `/etc/epic-rates/signing.key` (PEM
-  PKCS8 Ed25519, root 0600), passed in with `LoadCredential=`; it is never logged.
-- nginx: `ops/nginx/status.btlabs.uk.conf` and `status-onion.conf`, with the `status_rates`
-  zone and the Cache-Control map in `status-ratelimit.conf`. Wallets are not throttled: 50
-  requests a second per address with a burst of 500 on the clearnet, no limit on the onion.
-- Back-fill once after the first run: `epic-status rates backfill --db /var/lib/epic-rates/rates.db`
+  It keeps a SQLite store, writes the signed files to a directory that nginx serves as
+  `/api/v1/rates/`, and optionally the legacy `price.json`. The signing key (PEM PKCS8
+  Ed25519) is handed in with systemd's `LoadCredential=` (`signing.key`) or `EPIC_STATUS_RATES_KEY`
+  (a path); it is never logged. `epic-status rates keygen` makes one.
+- nginx: `ops/nginx/` serves the files from disk with the `status_rates` zone and the
+  Cache-Control map in `status-ratelimit.conf`. Wallets are not throttled: a loose per-address
+  limit with a large burst.
+- Back-fill once after the first run: `epic-status rates backfill --db <path to the store>`
   (EPIC daily candles, the ECB history and the Frankfurter series; it never overwrites live
   data).
-- Alarms: btmon polls `GET /rates/ok` on the status board (proxied to the app, not under the
-  static `/api/v1/rates/`) and sends the alerts. It answers `200 ok`, or `503` with one line
-  naming each problem: the EPIC price is stale, a source has failed for over an hour,
-  `latest.json` or `health.json` is over 10 minutes old, or the rates directory is missing.
-  The thresholds are `[alarms]` in `config/rates.toml`. `Cache-Control: no-store`. Point an external
-  HTTPS check of the host monitor at `https://status.btlabs.uk/rates/ok`; any answer other
-  than 2xx is an alarm.
+- Health check: `GET /rates/ok` on the board (proxied to the app, not under the static
+  `/api/v1/rates/`). It answers `200 ok`, or `503` with one line naming each problem: the EPIC
+  price is stale, a source has failed for over an hour, `latest.json` or `health.json` is
+  over 10 minutes old, or the rates directory is missing. The thresholds are `[alarms]` in
+  `config/rates.toml`. `Cache-Control: no-store`. Point any HTTPS uptime monitor at it; any
+  answer other than 2xx is an alarm.

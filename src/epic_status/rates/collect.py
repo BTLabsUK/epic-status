@@ -58,8 +58,8 @@ PRUNE_EVERY_S = 3600
 @dataclass(frozen=True)
 class Paths:
     db: Path
-    out: Path            # /var/www/epic-rates (served as /api/v1/rates/)
-    price: Path | None   # legacy /var/www/epic-price/price.json; None: not written
+    out: Path            # the rates directory (served as /api/v1/rates/)
+    price: Path | None   # legacy price.json; None: not written
 
 
 @dataclass

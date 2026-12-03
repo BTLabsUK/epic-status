@@ -512,7 +512,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.api_route("/rates/ok", methods=["GET", "HEAD"], response_class=PlainTextResponse, include_in_schema=False)
     async def rates_ok() -> PlainTextResponse:
-        """The rates health check for btmon (rates/board.py `check`): 200 `ok`, or 503 with
+        """The rates health check for an external monitor (rates/board.py `check`): 200 `ok`, or 503 with
         one line naming what is wrong. A rates.toml that cannot be read is a 503 too."""
         try:
             alarms = rates_config.load(settings.rates_config).alarms

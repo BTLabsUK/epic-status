@@ -1,69 +1,51 @@
-# BT Labs rates collector: one run that fetches what is due, signs and writes the files
-# under /api/v1/rates/ and the legacy price.json (docs/rates.md). Started every minute by
-# epic-rates.timer; it is a oneshot, not a daemon.
+# Rates collector: one run fetches what is due, signs and writes the files served under
+# /api/v1/rates/ and the legacy price.json (docs/rates.md). Started every minute by
+# epic-rates.timer; a oneshot, not a daemon. Template: edit the user, paths and key location.
 #
-# Source of truth: /opt/epic-status/ops/systemd/epic-rates.service
-# Install with:
-#   sudo install -d -o bt -g bt -m 0755 /var/www/epic-rates /var/www/epic-price
-#   sudo install -d -o root -g root -m 0700 /etc/epic-rates
-#   sudo install -o root -g root -m 0600 <signing key> /etc/epic-rates/signing.key
-#   sudo install -o root -g root -m 0644 \
-#     /opt/epic-status/ops/systemd/epic-rates.service \
-#     /opt/epic-status/ops/systemd/epic-rates.timer /etc/systemd/system/
-#   sudo -u bt /opt/epic-status/.venv/bin/epic-status rates backfill \
-#     --db /var/lib/epic-rates/rates.db            # once, after the first run made the dir
+#   sudo install -d -o epic-status -g epic-status /srv/epic-status/rates /srv/epic-status/price
+#   sudo install -d -m 0700 /etc/epic-rates
+#   sudo install -m 0600 <your signing key> /etc/epic-rates/signing.key
+#   sudo install -m 0644 ops/systemd/epic-rates.service ops/systemd/epic-rates.timer /etc/systemd/system/
+#   sudo -u epic-status /opt/epic-status/.venv/bin/epic-status rates backfill \
+#     --db /var/lib/epic-rates/rates.db        # once, after the first run made the directory
 #   sudo systemctl daemon-reload && sudo systemctl enable --now epic-rates.timer
-#   sudo systemctl disable --now epic-price.timer  # the old CoinGecko copier, replaced
 #
-# The signing key never sits where this user can read it at rest. LoadCredential= hands
-# the service a private copy in $CREDENTIALS_DIRECTORY for the length of one run, and the
-# collector reads it from there (rates/sign.py). It is never logged or written elsewhere.
-# The production key id is ba9b3e36819ce116 (label btlabs-rates-2026-a); clients pin it.
+# LoadCredential= hands the service a private copy of the key in $CREDENTIALS_DIRECTORY for
+# one run; the user never reads it at rest and it is never logged.
 
 [Unit]
-Description=BT Labs rates collector (status.btlabs.uk/api/v1/rates/)
+Description=Rates collector
 Documentation=file:///opt/epic-status/docs/rates.md
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=bt
-Group=bt
+User=epic-status
+Group=epic-status
 WorkingDirectory=/opt/epic-status
 
-# /var/lib/epic-rates: the SQLite store (prices, FX, serials, source state). Kept across
-# runs and reboots; the serials in it are what keep every file's serial increasing.
+# The SQLite store; kept across runs, its serials keep every file's serial increasing.
 StateDirectory=epic-rates
 StateDirectoryMode=0700
 LoadCredential=signing.key:/etc/epic-rates/signing.key
 
 Environment=EPIC_STATUS_RATES_DB=/var/lib/epic-rates/rates.db
-Environment=EPIC_STATUS_RATES_DIR=/var/www/epic-rates
-Environment=EPIC_STATUS_RATES_PRICE_FILE=/var/www/epic-price/price.json
+Environment=EPIC_STATUS_RATES_DIR=/srv/epic-status/rates
+Environment=EPIC_STATUS_RATES_PRICE_FILE=/srv/epic-status/price/price.json
 Environment=EPIC_STATUS_RATES_CONFIG=/opt/epic-status/config/rates.toml
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 
-# The venv's entry point, not `uv run`: this starts every minute, and uv would resolve the
-# environment and want a writable cache in a home directory this unit cannot write.
-# `uv sync` is part of deployment, as for epic-status.service.
+# The venv's entry point rather than `uv run`: this starts every minute.
 ExecStart=/opt/epic-status/.venv/bin/epic-status rates collect
-
-# A run is a few seconds (all sources in parallel, 10 s timeouts). A hung run is killed
-# well before the next timer tick; the collector's lock also refuses an overlapping run.
 TimeoutStartSec=50
 
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=epic-rates
 
-# --- Resource discipline -----------------------------------------------------
-# Same box as the mainnet node, no swap. A run peaks near 70 MB when it rebuilds every
-# history file (measured with a year of back-filled data); 192M is headroom, not a guess
-# downwards.
 Nice=10
-OOMScoreAdjust=600
 CPUWeight=50
 IOWeight=50
 MemoryHigh=160M
@@ -71,12 +53,9 @@ MemoryMax=192M
 MemorySwapMax=0
 TasksMax=32
 
-# --- Hardening ---------------------------------------------------------------
-# strict, unlike epic-status.service: this unit writes only its state dir and the two
-# web roots, so everything else, /home and /opt included, can be read-only.
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/var/www/epic-rates /var/www/epic-price
+ReadWritePaths=/srv/epic-status/rates /srv/epic-status/price
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
@@ -93,7 +72,6 @@ RestrictSUIDSGID=true
 LockPersonality=true
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
-# Outbound HTTPS to the sources; AF_UNIX for the local resolver stub.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 CapabilityBoundingSet=
 AmbientCapabilities=

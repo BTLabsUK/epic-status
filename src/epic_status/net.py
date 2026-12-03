@@ -73,7 +73,7 @@ def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
         return False
     if isinstance(ip, ipaddress.IPv4Address):
         # 169.254.169.254 is link-local and already excluded; 100.64.0.0/10 is
-        # carrier-grade NAT and is also where this machine's own tailnet lives.
+        # carrier-grade NAT and is also where tailnet VPN addresses live.
         if ip in ipaddress.ip_network("100.64.0.0/10"):
             return False
         if ip in ipaddress.ip_network("192.0.0.0/24"):

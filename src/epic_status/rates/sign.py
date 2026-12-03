@@ -28,7 +28,7 @@ RATES_TYPE = "application/vnd.btlabs.rates+json"
 CURRENCIES_TYPE = "application/vnd.btlabs.currencies+json"
 HISTORY_TYPE = "application/vnd.btlabs.rates-history+json"
 
-#: currencies.json may be larger than the general 64 KiB (ADR contract: up to 256 KiB).
+#: currencies.json may be larger than the general 64 KiB (the rates contract allows up to 256 KiB).
 MAX_BYTES_BY_TYPE = {RATES_TYPE: MAX_BYTES, CURRENCIES_TYPE: 262144, HISTORY_TYPE: MAX_BYTES}
 
 

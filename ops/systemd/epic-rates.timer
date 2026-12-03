@@ -1,21 +1,14 @@
-# Starts epic-rates.service every minute. Source of truth:
-# /opt/epic-status/ops/systemd/epic-rates.timer (install beside the service).
-#
-# Every minute, although most sources are asked less often: the collector keeps its own
-# schedule per source in config/rates.toml (exchanges each run, FX every 15 min,
-# CoinGecko every 10), so a run with nothing due only re-signs latest.json. 60 s is how
-# fresh wallets see the EPIC price.
-
+# Starts epic-rates.service every minute (install beside the service).
+# The collector keeps its own schedule per source (config/rates.toml); a run with nothing due
+# only re-signs latest.json. 60 s is how fresh wallets see the EPIC price.
 [Unit]
-Description=Run the BT Labs rates collector every minute
+Description=Run the rates collector every minute
 
 [Timer]
 OnBootSec=30s
-# OnActiveSec starts the first run when the timer is enabled on a running box; without it
-# OnUnitInactiveSec waits for a run that never happened.
+# Starts the first run when the timer is enabled on a running machine.
 OnActiveSec=10s
-# OnUnitInactiveSec, not OnCalendar: the next run counts from the end of the last, so a
-# slow run can never start a second one on top of it.
+# Counts from the end of the last run, so a slow run never overlaps the next one.
 OnUnitInactiveSec=60s
 AccuracySec=1s
 Unit=epic-rates.service

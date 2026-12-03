@@ -147,10 +147,8 @@ Run it under systemd behind nginx, bound to loopback. `ops/` holds the files:
 - `ops/tor/torrc` and `ops/systemd/epic-status-tor.service`: Tor for the onion mirror.
 
 Paths in these files (`/opt/epic-status`, `/opt/epic-status-tor`), the user and the
-`server_name` are examples: edit them for your machine. Each file's header has its install
-commands. Back up `data/status.db` and `data/icons/`.
-
-How status.btlabs.uk itself is deployed: [DEPLOY.md](DEPLOY.md).
+`server_name` are examples: edit them for your machine. Back up `data/status.db` and
+`data/icons/`. Step by step: [DEPLOY.md](DEPLOY.md).
 
 ## Project structure
 

@@ -1,4 +1,4 @@
-"""The board's side of the rates: the problem thresholds, the btmon check at /rates/ok,
+"""The board's side of the rates: the problem thresholds, the monitor check at /rates/ok,
 the Rates page and the board's price line."""
 
 from __future__ import annotations

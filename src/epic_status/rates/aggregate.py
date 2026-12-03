@@ -1,4 +1,4 @@
-"""EPIC/USD from the whitelisted markets: the ADR's algorithm, as pure functions.
+"""EPIC/USD from the whitelisted markets: the documented algorithm (docs/rates.md), as pure functions.
 
 Per market (`evaluate`): the price is the last trade clamped to [bid, ask], or the mid
 when the last trade is older than 15 min. A market is dropped when inactive or paused,

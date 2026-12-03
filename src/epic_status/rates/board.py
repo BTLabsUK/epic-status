@@ -6,8 +6,8 @@ The board and the collector share only the output directory. The board reads
 checking their signatures: these are files this host wrote a minute ago, and the page only
 shows them. Clients that act on the rates verify them (FORMAT.md).
 
-The health check, `GET /rates/ok` on the board, which btmon polls (docs/rates.md): 503
-with one line naming the problem, 200 when all is well. btmon sends the alerts. Problems:
+The health check, `GET /rates/ok` on the board, which an external monitor polls (docs/rates.md): 503
+with one line naming the problem, 200 when all is well. The monitor sends the alerts. Problems:
   - EPIC stale: the collector says `stale`, or has no price at all;
   - a source failing for over `alarms.source_down_s` (1 h);
   - `latest.json` or `health.json` older than `alarms.files_old_s` (10 min): the timer or the

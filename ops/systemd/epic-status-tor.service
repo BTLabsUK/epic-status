@@ -1,6 +1,6 @@
-# Source of truth: /opt/epic-status/ops/systemd/epic-status-tor.service
+# Tor onion service for the status page (optional). Template: edit the user and paths.
 [Unit]
-Description=Epic Cash status page: Tor onion service -> 127.0.0.1:13432 (nginx)
+Description=Epic Status: Tor onion service
 After=network-online.target nginx.service
 Wants=network-online.target
 StartLimitIntervalSec=0

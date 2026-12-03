@@ -450,8 +450,8 @@ class GeoInfo(BaseModel):
     unknown. Vultr allocations carry no country at all."""
     country_manual: str | None = None
     """Set by hand in config/targets.toml or at submission, and never overwritten by
-    a lookup. This exists because the registry is wrong often enough to matter: this
-    project's own host is a London VPS whose RDAP record says India, because the
+    a lookup. This exists because the registry is wrong often enough to matter: a host
+    in London can have an RDAP record that says India, because the
     allocation is registered to the provider's NOC."""
     provider_manual: str | None = None
     """Set by hand, and never overwritten by a lookup. Same reason as

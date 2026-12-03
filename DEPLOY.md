@@ -1,52 +1,84 @@
-# Deploying status.btlabs.uk
+# Self-hosting Epic Status
 
-The live board runs on the BT Labs server (`ssh hostinger-eu`) from a git checkout in
-`~/epic-status`, as the systemd unit `epic-status.service` (127.0.0.1:13431), behind nginx
-(`/etc/nginx/sites-available/epic-status`, `conf.d/status-ratelimit.conf`,
-`conf.d/status-onion.conf`) and the Tor unit `epic-status-tor.service`. It is not run by pm2.
+This guide runs the board on one Linux machine: a systemd service on loopback, nginx in front
+for TLS and rate limits, and optionally a Tor onion mirror. The files in `ops/` are templates.
+Every path, user, host name and address in them is an example: replace them for your machine.
 
-Source of truth: `github.com/BTLabsUK/epic-status`, branch `main`. Changes are made and
-tested locally, pushed to GitHub, and the server only pulls. Never commit on the server.
+## Requirements
 
-## Steps
+- Linux with systemd, nginx and a certificate for your host name.
+- Python 3.12 and [uv](https://docs.astral.sh/uv/).
+- Optional: Tor, for an onion mirror.
+
+## Install
 
 ```sh
-ssh hostinger-eu
-cd ~/epic-status
-
-# 1. Back up the checkout, minus the venv (the database is under data/).
-tar --exclude=.venv -czf ~/backups/epic-status-$(date -u +%Y%m%d-%H%M%S).tgz -C ~ epic-status
-
-# 2. Bring the checkout to GitHub main. Fast-forward only: a refusal means someone
-#    committed on the server; push those commits to GitHub first instead of overwriting them.
-git status --short          # must be empty
-git fetch origin
-git merge --ff-only origin/main
-
-# 3. Dependencies, only when pyproject.toml or uv.lock changed. The unit runs
-#    `uv run --no-sync`, so it never syncs by itself.
-~/.local/bin/uv sync --frozen
-
-# 4. Restart and check.
-sudo systemctl restart epic-status
-systemctl is-active epic-status
-journalctl -u epic-status --since "-5 min" --no-pager | tail -20
-curl -s -o /dev/null -w '%{http_code}\n' https://status.btlabs.uk/
-curl -s https://status.btlabs.uk/api/v1/status.json | head -c 300
+sudo useradd --system --home /opt/epic-status --shell /usr/sbin/nologin epic-status
+sudo git clone https://github.com/BTLabsUK/epic-status /opt/epic-status
+cd /opt/epic-status
+sudo -u epic-status uv sync --frozen
+sudo install -d -o epic-status -g epic-status /opt/epic-status/data
 ```
 
-## What the files in `ops/` are
+Copy `.env.example` values you need into the unit's `Environment=` lines (see the README for
+every `EPIC_STATUS_*` setting). Keep secrets, such as the admin password hash, in an
+`EnvironmentFile=` that only root can read, never in the unit file.
 
-`ops/` holds templates with example paths (`/opt/epic-status`) and an example user. The
-installed copies in `/etc/systemd/system/` and `/etc/nginx/` are edited for this server and
-are not overwritten on deploy. When a change in `ops/` matters (a new nginx location, a unit
-setting), apply that change to the installed file by hand, then `sudo nginx -t && sudo
-systemctl reload nginx` or `sudo systemctl daemon-reload && sudo systemctl restart
-epic-status`.
+## Service
+
+```sh
+sudo install -m 0644 ops/systemd/epic-status.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now epic-status
+```
+
+The service listens on `127.0.0.1` only. The submit endpoint accepts unauthenticated writes
+by design, so the loopback bind and the nginx rate limits are the access control. Do not
+bind it to a public address.
+
+## nginx
+
+Install the rate-limit zones first, then the site, and read the output of `nginx -t` before
+you reload:
+
+```sh
+sudo install -m 0644 ops/nginx/status-ratelimit.conf /etc/nginx/conf.d/
+sudo install -m 0644 ops/nginx/status.example.org.conf /etc/nginx/sites-available/epic-status
+sudo ln -sfn /etc/nginx/sites-available/epic-status /etc/nginx/sites-enabled/epic-status
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Edit `server_name`, the certificate paths and the upstream port first. The zone file goes in
+`conf.d/` because `limit_req_zone` is only valid in the `http` context.
+
+## Tor onion mirror (optional)
+
+1. Install `ops/nginx/status-onion.conf` into `conf.d/`; it listens on a loopback port.
+2. Install `ops/tor/torrc` and `ops/systemd/epic-status-tor.service`, enable the unit.
+3. Read the onion address from the `hostname` file in the `HiddenServiceDir` and set
+   `EPIC_STATUS_ONION_URL`.
+
+## Rates collector (optional)
+
+`ops/systemd/epic-rates.service` and `epic-rates.timer` run the collector once a minute.
+See [docs/rates.md](docs/rates.md) for the settings and the signing key.
+
+## Updating
+
+```sh
+cd /opt/epic-status
+sudo -u epic-status tar --exclude=.venv -czf ../epic-status-backup.tgz -C .. epic-status   # data/ is inside
+sudo -u epic-status git fetch origin && sudo -u epic-status git merge --ff-only origin/main
+sudo -u epic-status uv sync --frozen        # only when pyproject.toml or uv.lock changed
+sudo systemctl restart epic-status
+systemctl is-active epic-status
+curl -s http://127.0.0.1:13431/api/v1/status.json | head -c 300
+```
+
+The unit runs `uv run --no-sync`, so it never installs anything by itself: run `uv sync` as
+part of an update.
 
 ## Rollback
 
-`git -C ~/epic-status reset --hard <previous commit>` (the previous `HEAD` is in
-`git reflog`), `uv sync --frozen` if the lock changed, `sudo systemctl restart epic-status`.
-The database is not migrated backwards; restore `data/status.db` from the backup only if a
-release changed its schema.
+`git reset --hard <previous commit>` (the old `HEAD` is in `git reflog`), `uv sync --frozen`
+if the lock changed, then restart the service. The database is not migrated backwards:
+restore `data/status.db` from your backup only if a release changed its schema.

@@ -43,8 +43,8 @@ BLOCKED = [
     # The canonical cloud metadata address. Link-local, and the single most
     # valuable thing an SSRF can reach on a hosted box.
     pytest.param("http://169.254.169.254/", id="cloud-metadata"),
-    # Carrier-grade NAT, and also where this machine's own tailnet lives — the
-    # visual-channel service sits on one of these addresses with no auth at all.
+    # Carrier-grade NAT, and also where tailnet VPN addresses live — a
+    # service on one of these addresses may have no auth at all.
     pytest.param("http://100.100.100.100/", id="cgnat-tailnet"),
     pytest.param("http://0.0.0.0/", id="unspecified"),
     # An IPv4 loopback smuggled through an IPv6 literal. Checking only the address

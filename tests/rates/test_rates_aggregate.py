@@ -1,4 +1,4 @@
-"""The EPIC/USD rules (ADR): per market, across markets, and over time."""
+"""The EPIC/USD rules: per market, across markets, and over time."""
 
 from __future__ import annotations
 

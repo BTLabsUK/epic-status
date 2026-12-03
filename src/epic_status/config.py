@@ -188,20 +188,20 @@ class Settings(BaseSettings):
 
     notify_token: str = ""
     """Scoped bearer token for `notify_url`. Set it only through the systemd
-    `EnvironmentFile` (/etc/epic-status-notify.env, mode 600), never in git."""
+    `EnvironmentFile` (a root-owned file, mode 600), never in git."""
 
     rates_dir: Path = REPO_ROOT / "data" / "rates-out"
     """Where the rates collector writes the files served under `/api/v1/rates/`
-    (production: /var/www/epic-rates). The board's Rates page reads `health.json` and
+    (for example /srv/epic-status/rates). The board's Rates page reads `health.json` and
     `latest.json` from here."""
 
     rates_db: Path = REPO_ROOT / "data" / "rates.db"
-    """The collector's own SQLite store (production: /var/lib/epic-rates/rates.db).
+    """The collector's own SQLite store (for example /var/lib/epic-rates/rates.db).
     Separate from `db` so a collector fault never touches the board's database."""
 
     rates_price_file: Path | None = None
-    """The legacy `/api/v1/price.json` the collector also writes (production:
-    /var/www/epic-price/price.json). Unset: not written."""
+    """The legacy `/api/v1/price.json` the collector also writes (for example
+    /srv/epic-status/price/price.json). Unset: not written."""
 
     rates_config: Path = REPO_ROOT / "config" / "rates.toml"
 
