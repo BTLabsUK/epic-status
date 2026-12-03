@@ -60,6 +60,11 @@ Environment=EPIC_STATUS_ONION_URL=http://t6furoapbsowxp3hvmjwp223zenmauwldfv2nod
 # in the same database rather than a schema migration.
 Environment=EPIC_STATUS_PROBER_ID=btlabs-lon
 
+# The rates collector's output (epic-rates.service). The board only reads it: the Rates
+# page, the price on the board, and the rates alarms (rates/board.py). Files are 0644, so
+# this user needs no write access. The alarm thresholds come from config/rates.toml.
+Environment=EPIC_STATUS_RATES_DIR=/var/www/epic-rates
+
 # Secrets live outside the unit, because this file is in git. The review dashboard's
 # password hash goes in /etc/epic-status.env, root-owned and 0600. The leading `-` makes it
 # optional: with no file and no hash, /admin is not registered and the service starts
