@@ -1,0 +1,120 @@
+# BT Labs rates collector (epic_status.rates). Every URL, market and threshold the
+# collector uses is here, so a change of source is a reviewed commit. docs/rates.md
+# explains each value.
+
+[http]
+user_agent = "btlabs-rates/1"
+timeout_s = 10.0
+# Tries per fetch within one run, with a short pause between them. A 429 is not retried
+# within the run: the source is skipped until its backoff ends (Retry-After if given).
+tries = 2
+backoff_429_s = 300.0
+backoff_429_max_s = 3600.0
+
+# ---- EPIC markets -------------------------------------------------------------------
+# The whitelist. `quote` is what the price is in; a market quoted in XMR names the
+# venue's own XMR/USDT market in `via`, which converts it.
+[[epic.markets]]
+id = "nonkyc:EPIC_USDT"
+venue = "nonkyc"
+symbol = "EPIC_USDT"
+quote = "USDT"
+
+[[epic.markets]]
+id = "nonkyc:EPIC_XMR"
+venue = "nonkyc"
+symbol = "EPIC_XMR"
+quote = "XMR"
+via = "nonkyc:XMR_USDT"
+
+[[epic.legs]]
+id = "nonkyc:XMR_USDT"
+venue = "nonkyc"
+symbol = "XMR_USDT"
+quote = "USDT"
+
+[epic.rules]
+fresh_trade_s = 900          # last trade older than this: use the mid instead
+max_spread = 0.10            # (ask - bid) / mid
+max_trade_age_s = 21600      # no trade for 6 h: the market is frozen, dropped
+min_volume_usd = 500.0       # 24 h volume
+usdt_peg_tolerance = 0.005   # USDT counts as USD unless it is further off than this
+xmr_leg_tolerance = 0.03     # venue XMR/USDT vs the majors' XMR/USD
+outlier_mad = 5.0            # with >= 3 markets: drop beyond max(5 x MAD, 10 %) of the median
+outlier_min = 0.10
+split = 0.10                 # 2 markets further apart than this: the larger one, degraded
+max_weight = 0.60            # one market's weight cap when >= 3 remain
+jump = 0.25                  # a move over this vs the published price...
+jump_runs = 3                # ...must hold this many runs in a row
+window = 5                   # publish the median of the last 5 results
+window_max_age_s = 900       # results older than this leave the window
+stale_s = 1800               # no valid market for this long: status stale
+
+# ---- Sources --------------------------------------------------------------------------
+[sources.nonkyc]
+market_url = "https://api.nonkyc.io/api/v2/market/getbysymbol/{symbol}"
+candles_url = "https://api.nonkyc.io/api/v2/market/candles"
+
+[sources.coinbase]
+url = "https://api.exchange.coinbase.com/products/{product}/ticker"
+# Coinbase lists no XMR-USD and no USDC-USD.
+products = { BTC = "BTC-USD", ETH = "ETH-USD", LTC = "LTC-USD", SOL = "SOL-USD", USDT = "USDT-USD" }
+
+[sources.kraken]
+url = "https://api.kraken.com/0/public/Ticker"
+pairs = { BTC = "XXBTZUSD", ETH = "XETHZUSD", LTC = "XLTCZUSD", SOL = "SOLUSD", XMR = "XXMRZUSD", USDT = "USDTZUSD", USDC = "USDCUSD" }
+query = "XBTUSD,ETHUSD,LTCUSD,SOLUSD,XMRUSD,USDTZUSD,USDCUSD"
+
+[sources.bitstamp]
+url = "https://www.bitstamp.net/api/v2/ticker/"
+# Bitstamp lists no XMR.
+pairs = { BTC = "BTC/USD", ETH = "ETH/USD", LTC = "LTC/USD", SOL = "SOL/USD", USDT = "USDT/USD", USDC = "USDC/USD" }
+
+[sources.frankfurter]
+url = "https://api.frankfurter.dev/v2/rates"
+every_s = 900
+fresh_s = 7200               # a Frankfurter answer older than this is not used
+max_date_age_days = 7
+
+[sources.ecb]
+url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+hist_url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
+publish_utc = "15:00"        # the table appears around 16:00 CET
+retry_s = 1800               # while the expected table is missing
+
+[sources.nbp]
+url = "https://api.nbp.pl/api/exchangerates/tables/{table}/?format=json"
+publish_utc = "11:30"        # table A around 12:15 CET, table B on Wednesdays
+retry_s = 1800
+
+[sources.coingecko]
+# Sanity check only: compared with our EPIC/USD on the board, never stored as a price.
+url = "https://api.coingecko.com/api/v3/simple/price?ids=epic-cash&vs_currencies=usd"
+every_s = 600
+
+# ---- FX -------------------------------------------------------------------------------
+[fx]
+agree = 0.02                 # Frankfurter within 2 % of the central bank's figure: Frankfurter
+jump = 0.20                  # a single-source move over 20 % waits for the next table
+age_note_days = 3            # fx_age_days lists currencies older than this
+no_rate = ["KPW", "VED"]
+
+# Pegged currencies: rate = factor x the anchor's rate (per USD).
+[fx.pegs]
+BMD = { anchor = "USD", factor = 1.0 }
+BTN = { anchor = "INR", factor = 1.0 }
+KYD = { anchor = "USD", factor = 0.833333 }
+FKP = { anchor = "GBP", factor = 1.0 }
+SHP = { anchor = "GBP", factor = 1.0 }
+
+# ---- Output ---------------------------------------------------------------------------
+[publish]
+latest_days = 2
+history_days = 7
+currencies_days = 365
+currencies_refresh_days = 30
+legacy_codes = ["usd", "eur", "gbp", "btc", "jpy", "cny", "cad", "aud", "chf", "inr", "brl", "krw", "pln", "try"]
+
+[alarms]
+source_down_s = 3600
+files_old_s = 600
