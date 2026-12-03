@@ -481,20 +481,19 @@ def _hero(health: dict[str, Any], age: float | None, markets: list[dict[str, Any
     used = sum(1 for m in markets if m["state"] == "healthy")
     failing = [s["name"] for s in sources if not s["ok"]]
     if age is None or age >= FRESH_S:
-        tone, words, dot = "bad", ("The rates have ", "stopped updating", "."), "down"
-        second = ("The last update time is unknown." if age is None else
-                  f"The last update was {ago(age)}.") + " The values on this page are old."
+        tone, dot = "bad", "down"
+        second = "The rates have stopped updating. " + (
+            "The last update time is unknown." if age is None else f"The last update was {ago(age)}.")
     elif status not in ("ok", "degraded", "stale"):
-        tone, words, dot = "info", ("There is ", "no EPIC price", " yet."), "unknown"
-        second = "No market has given a price."
+        tone, dot = "info", "unknown"
+        second = "There is no EPIC price yet. No market has given a price."
     elif status == "stale":
         priced = _ts(epic.get("as_of"))
         since = fmt_age(None if priced is None else (now - priced).total_seconds())
-        tone, words, dot = "bad", ("The EPIC price is ", "stale", "."), "down"
+        tone, dot = "bad", "down"
         second = f"No market has given a price for {since}. The last price is shown."
     else:
         tone, dot = ("ok", "healthy") if status == "ok" else ("warn", "degraded")
-        words = ("The EPIC price is ", "live" if status == "ok" else "degraded", ".")
         if epic.get("held"):
             second = "A large price move is waiting for confirmation."
         elif used and used == n:
@@ -511,7 +510,7 @@ def _hero(health: dict[str, Any], age: float | None, markets: list[dict[str, Any
     change = _num(epic.get("change_24h"))
     volume = _num(epic.get("volume_usd_24h"))
     return {
-        "tone": tone, "before": words[0], "em": words[1], "after": words[2], "second": second,
+        "tone": tone, "second": second,
         "detail": detail, "dot": dot,
         "price": fmt_epic(_num(epic.get("usd"))), "priced_at": _time(epic.get("as_of")),
         "old": tone == "bad",

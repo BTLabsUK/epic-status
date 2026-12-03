@@ -5925,21 +5925,36 @@ input[data-state='failed'] {
 .rt-hero-facts .fact-lead.is-old small {
   color: var(--danger-ink);
 }
-.rt-hero .rt-stamp {
+/* The hero has no headline: the price leads, and the state is one line under the facts,
+   a dot and a sentence that says the same thing in words. */
+.rt-hero .rt-hero-facts {
+  margin-top: 0;
+}
+.rt-hero .rt-state {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-8);
   margin-top: var(--sp-24);
-  color: var(--ink-dim);
+  max-width: 68ch;
+  font-size: 1rem;
+  line-height: 1.5;
 }
-.rt-hero .rt-stamp .dot {
-  width: 7px;
-  height: 7px;
-  flex-basis: 7px;
+.rt-hero .rt-state .dot {
+  /* On the middle of the first line, also when the sentence wraps. */
+  margin-top: calc(0.75em - 4.5px);
+}
+.rt-hero .rt-stamp {
+  margin-top: var(--sp-8);
+  padding-left: calc(9px + var(--sp-8));
+  color: var(--ink-dim);
 }
 @media (min-width: 720px) {
   .rt-hero-facts.has-change {
     grid-template-columns: repeat(5, max-content);
+  }
+  /* The price is the page's largest line, at the size a headline would have. */
+  .rt-hero .rt-hero-facts .fact-lead dd {
+    font-size: clamp(2.5rem, 1.6rem + 2.2vw, 3.25rem);
   }
 }
 @media (max-width: 719px) {
@@ -5952,6 +5967,7 @@ input[data-state='failed'] {
   /* A wider second column than the board's quick check: it holds the globe. */
   .rt-hero.has-qc {
     grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+    align-items: center;
   }
 }
 
@@ -5978,7 +5994,7 @@ input[data-state='failed'] {
 }
 
 /* With the globe mounted (`is-globe`, set by globe.js) the frame goes and the globe sits bare.
-   Beside the verdict the list is kept for screen readers only; stacked, it stays under the
+   Beside the price the list is kept for screen readers only; stacked, it stays above the
    globe. */
 .rt-world.is-globe {
   padding: 0;
@@ -5991,6 +6007,12 @@ input[data-state='failed'] {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+@media (max-width: 1099px) {
+  /* Stacked, the globe follows the list: room between the last row and its caption. */
+  .rt-world.is-globe .rg {
+    margin-top: var(--sp-16);
+  }
 }
 @media (min-width: 1100px) {
   .rt-world.is-globe .rt-world-list {

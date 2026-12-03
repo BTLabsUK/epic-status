@@ -4,7 +4,7 @@
 
 {#
   The rates collector, as a page (rates/board.py builds every value; this file only loops
-  and tests). Hero with the verdict and "1 EPIC in", the EPIC price with its chart and
+  and tests). Hero with the price and "1 EPIC in", the EPIC price with its chart and
   markets, the coins, the sources, every currency, and how to use the files.
   The CSP allows no inline style or script: the chart geometry is in attributes, and the
   only scripts are the currency filter in app.js and the globe.
@@ -49,9 +49,8 @@
 {% set h = r.hero %}
 <section class="hero tone-{{ h.tone }}{% if r.world %} has-qc{% endif %} rt-hero" aria-labelledby="verdict">
   <div class="hero-main">
-    <h1 class="hero-answer" id="verdict">{{ h.before }}<em>{{ h.em }}</em>{{ h.after }}</h1>
-    <p class="hero-second">{{ h.second }}</p>
-    {% if h.detail %}<p class="hero-detail">{{ h.detail }}</p>{% endif %}
+    {# No headline: the price leads. The state is the dot and the one line beside it. #}
+    <h1 class="sr-only" id="verdict">Rates</h1>
     <dl class="hero-facts rt-hero-facts{% if h.change %} has-change{% endif %}">
       <div class="fact fact-lead{% if h.old %} is-old{% endif %}">
         <dt>1 EPIC</dt><dd>{{ h.price }}</dd>
@@ -62,7 +61,9 @@
       <div class="fact"><dt>Markets</dt><dd><span>{{ h.used }}</span><span class="denom">/{{ h.markets }}</span></dd></div>
       <div class="fact"><dt>Sources</dt><dd><span>{{ h.answering }}</span><span class="denom">/{{ h.sources }}</span></dd></div>
     </dl>
-    <p class="hero-stamp rt-stamp"><span class="dot dot-{{ h.dot }}" aria-hidden="true"></span>Updated {{ h.age }}{% if h.as_of %}, <time datetime="{{ h.as_of.iso }}">{{ h.as_of.text }}</time>{% endif %}</p>
+    <p class="hero-second rt-state"><span class="dot dot-{{ h.dot }}" aria-hidden="true"></span><span>{{ h.second }}</span></p>
+    {% if h.detail %}<p class="hero-detail">{{ h.detail }}</p>{% endif %}
+    <p class="hero-stamp rt-stamp">Updated {{ h.age }}{% if h.as_of %}, <time datetime="{{ h.as_of.iso }}">{{ h.as_of.text }}</time>{% endif %}</p>
   </div>
   {% if r.world %}
   <div class="qc rt-world"{% if globe_enabled %} data-rates-globe data-globe-src="/static/globe.json?v={{ asset_v }}"{% endif %}>

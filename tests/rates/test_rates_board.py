@@ -136,22 +136,23 @@ def test_verdict_order(tmp_path: Path) -> None:
     stopped = health(as_of=fmt_ts(NOW - timedelta(seconds=board.FRESH_S)),
                      epic={"usd": 0.98, "status": "stale"})
     h = _hero(stopped, tmp_path)
-    assert (h["tone"], h["em"]) == ("bad", "stopped updating")
-    assert h["second"] == "The last update was 10 min ago. The values on this page are old." and h["old"]
+    assert (h["tone"], h["dot"]) == ("bad", "down")
+    assert h["second"] == "The rates have stopped updating. The last update was 10 min ago." and h["old"]
     h = _hero(health(as_of=None), tmp_path)
-    assert h["em"] == "stopped updating" and h["second"].startswith("The last update time is unknown.")
+    assert h["second"] == "The rates have stopped updating. The last update time is unknown."
     h = _hero(health(epic={"usd": None, "status": "stale"}), tmp_path)
-    assert (h["tone"], h["em"], h["price"]) == ("info", "no EPIC price", "–")
+    assert (h["tone"], h["price"]) == ("info", "–")
+    assert h["second"] == "There is no EPIC price yet. No market has given a price."
     h = _hero(health(epic={"usd": 0.98, "status": "stale", "as_of": fmt_ts(NOW - timedelta(minutes=25))}), tmp_path)
-    assert (h["tone"], h["em"]) == ("bad", "stale")
+    assert (h["tone"], h["dot"]) == ("bad", "down")
     assert h["second"] == "No market has given a price for 25 min. The last price is shown."
     h = _hero(health(epic={"usd": 0.98, "status": "degraded", **two_markets(1)}), tmp_path)
-    assert (h["tone"], h["em"], h["second"]) == ("warn", "degraded", "1 of 2 markets is trading.")
+    assert (h["tone"], h["dot"], h["second"]) == ("warn", "degraded", "1 of 2 markets is trading.")
     assert h["detail"] == ""          # the meta source is not listed, so nothing is failing
     h = _hero(health(epic={"usd": 0.98, "status": "degraded", "held": True, **two_markets(1)}), tmp_path)
     assert h["second"] == "A large price move is waiting for confirmation."
     h = _hero(health(epic={"usd": 0.98, "status": "ok", "change_24h": 0.0123, **two_markets(2)}), tmp_path)
-    assert (h["tone"], h["em"], h["price"], h["change"]) == ("ok", "live", "$0.9800", "+1.2%")
+    assert (h["tone"], h["dot"], h["price"], h["change"]) == ("ok", "healthy", "$0.9800", "+1.2%")
     assert h["second"] == "Both markets are trading. All 2 sources answer."
     h = _hero(health(epic={"usd": 0.98, "status": "ok", **two_markets(2)},
                      sources=[{"id": "kraken", "kind": "crypto", "ok": False, "last_error": "ReadTimeout"},
