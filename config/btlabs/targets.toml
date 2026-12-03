@@ -30,7 +30,7 @@ ours = true
 country = "GB"
 # The name has no hyphen on purpose: Epicbox addresses admit only letters, digits and dots.
 # The relay is network-agnostic, so it is listed with the mainnet relays.
-notes = "BT Labs relay, for mainnet and floonet wallets"
+notes = "BT Labs relay"
 
 [[epicbox]]
 slug = "epicmail.btlabs.uk"
@@ -40,4 +40,4 @@ operator = "btlabs"
 label = "BT Labs Epicmail"
 ours = true
 country = "GB"
-notes = "Same relay as epicbox.btlabs.uk, for mainnet and floonet wallets"
+notes = "Same relay as epicbox.btlabs.uk"
