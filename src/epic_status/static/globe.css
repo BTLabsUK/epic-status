@@ -22,11 +22,11 @@
   --rg-disc: var(--bg);
 }
 
+/* The script sizes the canvas to the disc and places it; the stage is larger. */
 .rg-canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
   touch-action: pan-y;
   cursor: grab;
   -webkit-user-select: none;

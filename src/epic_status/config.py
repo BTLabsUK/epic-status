@@ -231,6 +231,12 @@ class Settings(BaseSettings):
     """The board's "check a node" field and `POST /api/v1/check`. False removes both:
     the route is never registered. See `quickcheck` for the guards."""
 
+    rates_globe_enabled: bool = True
+    """The globe on the Rates page (static/globe.js). False leaves it out: the page sends
+    no globe script or stylesheet and keeps the plain list of prices in its place. It is
+    decoration over prices the page already shows, so this is the switch to reach for if
+    it ever misbehaves: set `EPIC_STATUS_RATES_GLOBE_ENABLED=false` and restart."""
+
     quickcheck_p2p_handshake: bool = False
     """Send an Epic P2P `Hand` to the peer port and read its `Shake`, for the user
     agent and protocol version. **Off by default, and it must stay off on any host

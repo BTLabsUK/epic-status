@@ -1583,4 +1583,5 @@ def render_rates(
         cfg = None
     context["r"] = rates_board.view(settings.rates_dir, now or datetime.now(UTC), cfg, range_)
     context["rates_key_name"] = settings.site.rates.key_name
+    context["globe_enabled"] = settings.rates_globe_enabled
     return _environment().get_template("rates.html").render(**context)

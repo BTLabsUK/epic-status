@@ -11,12 +11,21 @@
  * tools/build_globe_flags.py) and the signed rates file the page's own API publishes.
  * Prices already in the document (`data-code` + `data-rate`) are used first, so the first
  * label does not wait for a request.
+ *
+ * It is decoration, so it is built to cost little and to give up quietly:
+ * - it draws at most 30 frames a second, and nothing at all while the tab is hidden, the
+ *   globe is scrolled out of view or it is paused: no frame callback and no timer is left
+ *   running, and the rates file is not fetched either;
+ * - the rates file is asked for by one request at a time, with a time limit, and after a
+ *   failure the wait doubles (up to 16 minutes); a file that does not hold prices is ignored;
+ * - anything that goes wrong for good (no data, no stylesheet, an error three times in a
+ *   row) takes the globe out again and leaves the server-rendered list in its place.
  */
 (function () {
   'use strict';
 
   var mount = document.querySelector('[data-rates-globe]');
-  if (!mount || !window.requestAnimationFrame || !document.createElement('canvas').getContext) return;
+  if (!mount || !window.requestAnimationFrame || !window.fetch || !window.TextDecoder) return;
 
   var DATA_URL = mount.getAttribute('data-globe-src') || '/static/globe.json';
   var RATES_URL = mount.getAttribute('data-rates-src') || '/api/v1/rates/latest.json';
@@ -24,26 +33,90 @@
 
   var RAD = Math.PI / 180;
   var TILT = 16 * RAD; // latitude at the centre of the disc
+  var SIN_T = Math.sin(TILT), COS_T = Math.cos(TILT);
   var SPEED = 2.4; // degrees of longitude per second
-  var FRAME_MS = 32; // the turn is slow; 30 frames a second is all it needs
+  var FRAME_GAP_MS = 26; // rest after a frame: the next lands 33 ms on, 30 frames a second
   var LIFE_MS = 5200; // how long one label stays
   var GAP_MS = 1100; // pause between two labels appearing
   var REST_MS = 70000; // a currency is not shown again before this
   var REFRESH_MS = 60000; // the rates file changes once a minute
+  var REFRESH_MAX_MS = 16 * 60000; // the longest wait between two tries after failures
+  var FETCH_MS = 10000; // a request that has not answered by then is dropped
+  var MAX_FAULTS = 3; // errors in a row before the globe is taken out
+  var MARGIN = 16; // canvas beyond the disc: room for a leader and a landing ring
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var stage, canvas, ctx, layer, button, caption;
   var dots = null; // Float32Array: sin(lat), cos(lat), sin(lon), cos(lon) per land dot
+  var spots = null; // Float32Array: z, x, y per land dot, for the frame being drawn
   var places = [];
   var rates = {};
   var tags = []; // labels on screen
   var colours = {};
   var w = 0, h = 0, R = 0, cx = 0, cy = 0, dpr = 1;
+  var ox = 0, oy = 0, cw = 0, ch = 0; // the canvas: a box around the disc, in stage pixels
   var capW = 0, capH = 0; // the corner the caption takes
   var lon0 = 0; // longitude at the centre of the disc, radians
-  var playing = !reduced, visible = true, dragging = false;
-  var raf = 0, last = 0, lastSpawn = 0, refreshTimer = 0;
+  var alive = true, playing = !reduced, onScreen = true, dragging = false;
+  var raf = 0, rest = 0, last = 0, lastSpawn = 0;
+  var refreshTimer = 0, refreshing = false, refreshedAt = 0, failures = 0;
+  var flagFails = 0, flagsOff = false;
+  var faults = 0, warned = false;
+  var undo = []; // what teardown has to take back
+
+  /* ---------------------------------------------------------------- safety */
+
+  // Drawing and fetching happen only while someone can see the globe.
+  function awake() {
+    return alive && onScreen && !document.hidden;
+  }
+
+  function warn(e) {
+    if (warned) return;
+    warned = true;
+    if (window.console && console.warn) console.warn('Rates globe:', e);
+  }
+
+  function halt() {
+    if (raf) window.cancelAnimationFrame(raf);
+    window.clearTimeout(rest);
+    raf = rest = 0;
+  }
+
+  // Take the globe out and leave the mount as the server sent it.
+  function teardown() {
+    alive = false;
+    halt();
+    window.clearTimeout(refreshTimer);
+    refreshTimer = 0;
+    for (var i = 0; i < undo.length; i++) {
+      try { undo[i](); } catch (e) { /* nothing more to do about it */ }
+    }
+    undo = [];
+    tags = [];
+    if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+    mount.classList.remove('is-globe');
+  }
+
+  // One line in the console for the first error, none after it. Only a frame that draws
+  // clears the count, so a globe that keeps failing is gone within three tries.
+  function fault(e) {
+    warn(e);
+    if (++faults >= MAX_FAULTS) teardown();
+  }
+
+  // Every callback the page or the browser calls goes through here.
+  function guard(fn) {
+    return function () {
+      if (!alive) return;
+      try {
+        fn.apply(this, arguments);
+      } catch (e) {
+        fault(e);
+      }
+    };
+  }
 
   /* ------------------------------------------------------------------ data */
 
@@ -51,32 +124,78 @@
     var rows = document.querySelectorAll('[data-code][data-rate]');
     for (var i = 0; i < rows.length; i++) {
       var v = parseFloat(rows[i].getAttribute('data-rate'));
-      if (v > 0) rates[rows[i].getAttribute('data-code').toLowerCase()] = v;
+      if (v > 0 && isFinite(v)) rates[rows[i].getAttribute('data-code').toLowerCase()] = v;
     }
   }
 
   function getJson(url) {
-    return fetch(url, { credentials: 'omit' }).then(function (r) {
-      if (!r.ok) throw new Error(String(r.status));
+    var stop = window.AbortController ? new AbortController() : null;
+    var timer = stop ? window.setTimeout(function () { stop.abort(); }, FETCH_MS) : 0;
+    function done() { window.clearTimeout(timer); }
+    var req = fetch(url, { credentials: 'omit', signal: stop ? stop.signal : undefined }).then(function (r) {
+      if (!r.ok) throw new Error(url + ': ' + r.status);
       return r.json();
+    });
+    req.then(done, done);
+    return req;
+  }
+
+  function priced() {
+    for (var i = 0; i < places.length; i++) if (rates[places[i].code] > 0) return true;
+    return false;
+  }
+
+  // Take the prices of a rates document; false when it holds none that can be shown.
+  function takeRates(doc) {
+    var src = doc && doc.rates, next = {}, n = 0;
+    if (!src || typeof src !== 'object') return false;
+    for (var i = 0; i < places.length; i++) {
+      var v = src[places[i].code];
+      if (typeof v === 'number' && isFinite(v) && v > 0) { next[places[i].code] = v; n++; }
+    }
+    if (!n) return false;
+    rates = next;
+    return true;
+  }
+
+  // The rates file is a DSSE envelope: the document is base64 JSON in `payload`. One
+  // request at a time; whatever happens, what is shown stays and the next try is set.
+  function refreshRates() {
+    if (refreshing || !alive) return null;
+    refreshing = true;
+    window.clearTimeout(refreshTimer);
+    refreshTimer = 0;
+    return getJson(RATES_URL).then(function (envelope) {
+      var bytes = Uint8Array.from(atob(envelope.payload), function (c) { return c.charCodeAt(0); });
+      if (!takeRates(JSON.parse(new TextDecoder().decode(bytes)))) throw new Error('no prices');
+      failures = 0;
+      for (var i = 0; i < tags.length; i++) setValue(tags[i]);
+    }).catch(function () {
+      failures++;
+    }).then(function () {
+      refreshing = false;
+      refreshedAt = performance.now();
+      schedule();
     });
   }
 
-  // The rates file is a DSSE envelope: the document is base64 JSON in `payload`.
-  function refreshRates() {
-    return getJson(RATES_URL).then(function (envelope) {
-      var bytes = Uint8Array.from(atob(envelope.payload), function (c) { return c.charCodeAt(0); });
-      var doc = JSON.parse(new TextDecoder().decode(bytes));
-      if (doc && doc.rates) {
-        rates = doc.rates;
-        for (var i = 0; i < tags.length; i++) setValue(tags[i]);
-      }
-    }).catch(function () { /* keep what is shown; the next minute tries again */ });
+  // The next look at the rates file: a minute after the last, longer after failures, at
+  // once when the reader comes back to a globe whose prices are older than that.
+  function schedule() {
+    window.clearTimeout(refreshTimer);
+    refreshTimer = 0;
+    if (!stage || refreshing || !awake()) return;
+    var wait = Math.min(REFRESH_MS * Math.pow(2, failures), REFRESH_MAX_MS);
+    refreshTimer = window.setTimeout(refreshRates, Math.max(0, refreshedAt + wait - performance.now()));
   }
 
   function unpack(data) {
+    var step = data && data.step;
+    if (!(step >= 1 && step <= 10) || typeof data.land !== 'string' || !Array.isArray(data.places)) {
+      throw new Error('globe data');
+    }
     var bytes = atob(data.land);
-    var step = data.step, rows = Math.round(180 / step), k = 0, out = [];
+    var rows = Math.round(180 / step), k = 0, out = [];
     for (var i = 0; i < rows; i++) {
       var lat = (-90 + (i + 0.5) * step) * RAD;
       var n = Math.max(1, Math.round(360 / step * Math.cos(lat)));
@@ -87,14 +206,19 @@
         }
       }
     }
-    dots = new Float32Array(out);
-    places = data.places.map(function (p) {
-      return {
-        code: p[0], flag: p[1], digits: p[4], popular: p[5] === 1,
+    for (var m = 0; m < data.places.length; m++) {
+      var p = data.places[m];
+      if (!Array.isArray(p) || typeof p[0] !== 'string' || !/^[a-z0-9-]+$/.test(p[1]) ||
+          typeof p[2] !== 'number' || typeof p[3] !== 'number') continue;
+      places.push({
+        code: p[0], flag: p[1], digits: p[4] >= 0 && p[4] <= 8 ? Math.floor(p[4]) : 2, popular: p[5] === 1,
         sinLat: Math.sin(p[2] * RAD), cosLat: Math.cos(p[2] * RAD), lon: p[3] * RAD,
-        shownAt: -REST_MS, skipUntil: 0, dead: false
-      };
-    });
+        shownAt: -REST_MS, skipUntil: 0, noFlag: false
+      });
+    }
+    if (!out.length || !places.length) throw new Error('globe data');
+    dots = new Float32Array(out);
+    spots = new Float32Array(out.length / 4 * 3);
   }
 
   /* ------------------------------------------------------------ projection */
@@ -103,10 +227,9 @@
   // the disc coordinates in px, py.
   var px = 0, py = 0;
   function project(sinLat, cosLat, sinDl, cosDl) {
-    var sinT = Math.sin(TILT), cosT = Math.cos(TILT);
     px = cx + R * cosLat * sinDl;
-    py = cy - R * (cosT * sinLat - sinT * cosLat * cosDl);
-    return sinT * sinLat + cosT * cosLat * cosDl;
+    py = cy - R * (COS_T * sinLat - SIN_T * cosLat * cosDl);
+    return SIN_T * sinLat + COS_T * cosLat * cosDl;
   }
 
   function projectPlace(p) {
@@ -132,26 +255,43 @@
     var el = document.createElement('div');
     el.className = 'rg-tag';
     el.setAttribute('translate', 'no'); // codes and figures, not words
-    var flag = document.createElement('img');
-    flag.className = 'rg-flag';
-    flag.alt = '';
-    flag.width = 16;
-    flag.height = 12;
-    flag.decoding = 'async';
-    // A currency whose flag file is missing is left out from then on.
-    flag.onerror = function () { place.dead = true; tag.until = 0; };
-    flag.src = FLAGS_URL + place.flag + '.png';
+    var flag = null;
+    if (!flagsOff && !place.noFlag) {
+      // The box only; the file is asked for once the label has a place (showFlag).
+      flag = document.createElement('img');
+      flag.className = 'rg-flag';
+      flag.alt = '';
+      flag.width = 16;
+      flag.height = 12;
+      flag.decoding = 'async';
+      el.appendChild(flag);
+    }
     var code = document.createElement('span');
     code.className = 'rg-code';
     code.textContent = place.code.toUpperCase();
     var value = document.createElement('span');
     value.className = 'rg-val';
-    el.appendChild(flag);
     el.appendChild(code);
     el.appendChild(value);
-    var tag = { place: place, el: el, value: value, born: 0, until: 0, left: false, up: true, tw: 0, th: 0, x: 0, y: 0 };
+    var tag = { place: place, el: el, flag: flag, value: value, born: 0, until: 0, left: false, up: true, tw: 0, th: 0, x: 0, y: 0 };
     setValue(tag);
     return tag;
+  }
+
+  // A flag that does not load leaves its label without one. Three in a row and no more
+  // flags are asked for: the folder is not there.
+  function showFlag(tag) {
+    var img = tag.flag;
+    if (!img) return;
+    img.onload = function () { flagFails = 0; };
+    img.onerror = function () {
+      tag.place.noFlag = true;
+      if (++flagFails >= 3) flagsOff = true;
+      if (img.parentNode) img.parentNode.removeChild(img);
+      tag.flag = null;
+      if (tag.el.parentNode) tag.tw = tag.el.offsetWidth;
+    };
+    img.src = FLAGS_URL + tag.place.flag + '.png';
   }
 
   // Where a label sits for a pin at (x, y): off to one side, a short leader between.
@@ -185,14 +325,14 @@
     var pool = [];
     for (var i = 0; i < places.length; i++) {
       var p = places[i];
-      if (p.dead || !(rates[p.code] > 0) || now - p.shownAt < REST_MS || now < p.skipUntil) continue;
+      if (!(rates[p.code] > 0) || now - p.shownAt < REST_MS || now < p.skipUntil) continue;
       var z = projectPlace(p);
       var side = (px - cx) / R;
       if (z < 0.4 || (still ? Math.abs(side) > 0.8 : side < -0.8 || side > 0.5)) continue;
       pool.push(p);
       if (p.popular) pool.push(p, p, p, p, p);
     }
-    for (var tries = 0; tries < 8 && pool.length; tries++) {
+    for (var tries = 0; tries < 4 && pool.length; tries++) {
       var pick = pool[Math.floor(Math.random() * pool.length)];
       var tag = makeTag(pick);
       layer.appendChild(tag.el);
@@ -211,6 +351,7 @@
           tag.until = still ? Infinity : now + LIFE_MS;
           pick.shownAt = now;
           place(tag);
+          showFlag(tag);
           tag.el.offsetWidth; // so the fade starts from the hidden state
           tag.el.classList.add('is-on');
           tags.push(tag);
@@ -255,11 +396,20 @@
     w = box.width;
     h = box.height;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
     R = Math.max(40, Math.min(h / 2 - 10, w * 0.4));
     cx = w / 2;
     cy = h / 2;
+    // The canvas covers the disc and a margin, not the whole stage: fewer pixels a frame.
+    ox = Math.max(0, Math.floor(cx - R - MARGIN));
+    oy = Math.max(0, Math.floor(cy - R - MARGIN));
+    cw = Math.min(Math.ceil(w), Math.ceil(cx + R + MARGIN)) - ox;
+    ch = Math.min(Math.ceil(h), Math.ceil(cy + R + MARGIN)) - oy;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    canvas.style.left = ox + 'px';
+    canvas.style.top = oy + 'px';
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
     capW = caption.offsetLeft + caption.offsetWidth;
     capH = caption.offsetTop + caption.offsetHeight;
     if (reduced || !playing) { clearTags(); fillStill(); }
@@ -267,9 +417,9 @@
   }
 
   function draw(now) {
-    if (!dots) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    if (!dots || !cw) return;
+    ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
+    ctx.clearRect(ox, oy, cw, ch);
 
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, 2 * Math.PI);
@@ -279,19 +429,28 @@
     ctx.strokeStyle = colours.rim;
     ctx.stroke();
 
-    // Land, in three passes so dots fade towards the limb without a state change per dot.
+    // Land. Each dot is projected once, then drawn in three passes so dots fade towards
+    // the limb without a state change per dot.
     var sin0 = Math.sin(lon0), cos0 = Math.cos(lon0);
     var size = R < 120 ? 1.5 : 1.8, half = size / 2;
+    var i, j;
+    for (i = 0, j = 0; i < dots.length; i += 4, j += 3) {
+      var sinDl = dots[i + 2] * cos0 - dots[i + 3] * sin0;
+      var cosDl = dots[i + 3] * cos0 + dots[i + 2] * sin0;
+      var z = SIN_T * dots[i] + COS_T * dots[i + 1] * cosDl;
+      spots[j] = z;
+      if (z >= 0.02) {
+        spots[j + 1] = cx + R * dots[i + 1] * sinDl - half;
+        spots[j + 2] = cy - R * (COS_T * dots[i] - SIN_T * dots[i + 1] * cosDl) - half;
+      }
+    }
     ctx.fillStyle = colours.dot;
     for (var pass = 0; pass < 3; pass++) {
       var lo = pass === 0 ? 0.02 : pass === 1 ? 0.3 : 0.6, hi = pass === 0 ? 0.3 : pass === 1 ? 0.6 : 2;
       ctx.globalAlpha = pass === 0 ? 0.3 : pass === 1 ? 0.6 : 0.9;
       ctx.beginPath();
-      for (var i = 0; i < dots.length; i += 4) {
-        var sinDl = dots[i + 2] * cos0 - dots[i + 3] * sin0;
-        var cosDl = dots[i + 3] * cos0 + dots[i + 2] * sin0;
-        var z = project(dots[i], dots[i + 1], sinDl, cosDl);
-        if (z >= lo && z < hi) ctx.rect(px - half, py - half, size, size);
+      for (j = 0; j < spots.length; j += 3) {
+        if (spots[j] >= lo && spots[j] < hi) ctx.rect(spots[j + 1], spots[j + 2], size, size);
       }
       ctx.fill();
     }
@@ -330,13 +489,7 @@
 
   /* ------------------------------------------------------------------ loop */
 
-  function tick(now) {
-    raf = 0;
-    if (!playing || !visible) return;
-    raf = window.requestAnimationFrame(tick);
-    var dt = now - last;
-    if (dt < FRAME_MS) return;
-    last = now;
+  function step(now, dt) {
     if (!dragging) lon0 -= SPEED * RAD * Math.min(dt, 100) / 1000;
 
     for (var i = tags.length - 1; i >= 0; i--) {
@@ -356,10 +509,38 @@
     draw(now);
   }
 
+  // One frame, then a rest, then the next frame the screen offers. Nothing is asked of the
+  // browser between frames, and nothing at all once the globe is paused or out of sight.
+  function frame(now) {
+    raf = 0;
+    if (!playing || !awake()) return;
+    var dt = now - last;
+    last = now;
+    try {
+      step(now, dt);
+      faults = 0;
+    } catch (e) {
+      fault(e);
+    }
+    if (playing && awake()) rest = window.setTimeout(next, FRAME_GAP_MS);
+  }
+
+  function next() {
+    rest = 0;
+    if (playing && awake()) raf = window.requestAnimationFrame(frame);
+  }
+
   function run() {
-    if (raf || !playing || !visible || !dots) return;
+    if (raf || rest || !playing || !awake() || !dots) return;
     last = performance.now();
-    raf = window.requestAnimationFrame(tick);
+    raf = window.requestAnimationFrame(frame);
+  }
+
+  // The tab was hidden or shown, or the globe scrolled out of or into view.
+  function wake() {
+    if (awake()) run();
+    else halt();
+    schedule();
   }
 
   // Standing still (reduced motion, or paused): a fixed handful of labels, live values.
@@ -379,6 +560,7 @@
       lastSpawn = performance.now();
       run();
     } else {
+      halt();
       for (var j = 0; j < tags.length; j++) tags[j].until = Infinity;
       draw(performance.now());
     }
@@ -434,10 +616,25 @@
     return svg;
   }
 
+  function listen(target, type, fn) {
+    var guarded = guard(fn);
+    target.addEventListener(type, guarded);
+    undo.push(function () { target.removeEventListener(type, guarded); });
+  }
+
+  function observe(Observer, fn, target, options) {
+    var o = new Observer(guard(fn));
+    o.observe(target, options);
+    undo.push(function () { o.disconnect(); });
+  }
+
+  // False when there is nothing to draw on, or the globe's stylesheet did not arrive.
   function build() {
+    canvas = document.createElement('canvas');
+    ctx = canvas.getContext ? canvas.getContext('2d') : null;
+    if (!ctx) return false;
     stage = document.createElement('div');
     stage.className = 'rg';
-    canvas = document.createElement('canvas');
     canvas.className = 'rg-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     layer = document.createElement('div');
@@ -454,21 +651,21 @@
     stage.appendChild(button);
     mount.appendChild(stage);
     mount.classList.add('is-globe');
-    ctx = canvas.getContext('2d');
+    if (getComputedStyle(stage).position !== 'relative') return false;
 
-    button.addEventListener('click', function () { setPlaying(!playing); });
+    listen(button, 'click', function () { setPlaying(!playing); });
     // The keyboard's way to turn it: left and right arrows while the button has focus.
-    button.addEventListener('keydown', function (e) {
+    listen(button, 'keydown', function (e) {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       lon0 += (e.key === 'ArrowLeft' ? -12 : 12) * RAD;
-      if (!playing || !visible) { clearTags(); fillStill(); }
+      if (!playing || !awake()) { clearTags(); fillStill(); }
       draw(performance.now());
     });
 
     // Drag sideways to turn it. Vertical drags stay with the page (touch-action: pan-y).
     var startX = 0, startLon = 0;
-    canvas.addEventListener('pointerdown', function (e) {
+    listen(canvas, 'pointerdown', function (e) {
       if (e.button) return;
       dragging = true;
       startX = e.clientX;
@@ -476,10 +673,10 @@
       canvas.setPointerCapture(e.pointerId);
       stage.classList.add('is-dragging');
     });
-    canvas.addEventListener('pointermove', function (e) {
+    listen(canvas, 'pointermove', function (e) {
       if (!dragging) return;
       lon0 = startLon - (e.clientX - startX) / R;
-      if (!playing || !visible) { clearTags(); draw(performance.now()); }
+      if (!playing || !awake()) { clearTags(); draw(performance.now()); }
     });
     function release() {
       if (!dragging) return;
@@ -488,49 +685,59 @@
       lastSpawn = performance.now() - GAP_MS + 300;
       if (!playing) { fillStill(); draw(performance.now()); }
     }
-    canvas.addEventListener('pointerup', release);
-    canvas.addEventListener('pointercancel', release);
+    listen(canvas, 'pointerup', release);
+    listen(canvas, 'pointercancel', release);
 
-    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
-    else window.addEventListener('resize', resize);
+    if (window.ResizeObserver) observe(ResizeObserver, resize, stage);
+    else listen(window, 'resize', resize);
 
     if (window.IntersectionObserver) {
-      new IntersectionObserver(function (entries) {
-        visible = entries[entries.length - 1].isIntersecting && !document.hidden;
-        run();
-      }).observe(stage);
+      observe(IntersectionObserver, function (entries) {
+        onScreen = entries[entries.length - 1].isIntersecting;
+        wake();
+      }, stage);
     }
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) visible = false;
-      else { visible = true; run(); }
-      schedule();
-    });
+    listen(document, 'visibilitychange', wake);
 
     // The theme switch changes the tokens the canvas was painted with.
     if (window.MutationObserver) {
-      new MutationObserver(function () { readColours(); draw(performance.now()); })
-        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      observe(MutationObserver, function () { readColours(); draw(performance.now()); },
+        document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     }
+    return true;
   }
 
-  function schedule() {
-    window.clearInterval(refreshTimer);
-    if (!document.hidden) refreshTimer = window.setInterval(refreshRates, REFRESH_MS);
-  }
-
-  seedFromDocument();
-  getJson(DATA_URL).then(function (data) {
-    unpack(data);
-    // The page usually carries every price already. Where it does not, ask now and not
-    // in a minute; the globe starts with what it has either way.
-    if (places.some(function (p) { return !(rates[p.code] > 0); })) refreshRates();
-    build();
+  function start() {
+    if (!build()) { teardown(); return; }
     readColours();
     // Open on the reader's own part of the world, a little left of centre.
     lon0 = (-new Date().getTimezoneOffset() / 4 + 22) * RAD;
     resize();
     setPlaying(playing);
     if (!playing) { fillStill(); draw(performance.now()); }
+    // A currency the page did not price: ask as soon as the globe is in view, not in a minute.
+    refreshedAt = performance.now();
+    for (var i = 0; i < places.length; i++) {
+      if (!(rates[places[i].code] > 0)) { refreshedAt -= REFRESH_MS; break; }
+    }
     schedule();
-  }).catch(function () { /* no data, no globe: the server-rendered list stays */ });
+  }
+
+  try {
+    seedFromDocument();
+    getJson(DATA_URL).then(function (data) {
+      unpack(data);
+      // The page usually carries the prices. Where it carries none, ask before building.
+      return priced() ? null : refreshRates();
+    }).then(function () {
+      if (priced()) start();
+      else teardown(); // no prices, no globe: the server-rendered list stays
+    }).catch(function (e) {
+      warn(e);
+      teardown();
+    });
+  } catch (e) {
+    warn(e);
+    teardown();
+  }
 })();
