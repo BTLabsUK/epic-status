@@ -1,0 +1,16 @@
+{
+  "keys": [
+    {
+      "keyid": "ba9b3e36819ce116",
+      "rank": 1,
+      "public_key": "Q6yR8xS7rtrvFkF7Zc4zLnp0kNvKfsnHD8bH2zuJzv8=",
+      "label": "btlabs-rates-2026-a"
+    },
+    {
+      "keyid": "0f5cacaeca7e9ccf",
+      "rank": 2,
+      "public_key": "ErPCaf6LrK9cdVBIan+IR4LvIr5qeLo5iu2JIJ8Nyos=",
+      "label": "btlabs-rates-2026-b"
+    }
+  ]
+}
