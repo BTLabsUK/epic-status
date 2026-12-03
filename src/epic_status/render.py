@@ -1155,6 +1155,33 @@ def render_api(*, settings: Settings) -> str:
         },
         {
             "method": "GET",
+            "path": "/api/v1/icons.json",
+            "anchor": "icon-index",
+            "tag": "images",
+            "why": (
+                "Every icon in one small answer, keyed by kind and `id`, for an explorer "
+                "or wallet that lists pools or servers itself and wants their icons from "
+                "here. A server without an icon is absent: show its initials."
+            ),
+            "params": [
+                {"name": "kind=pool", "what": "One kind only: node, epicbox or pool."},
+            ],
+            "caption": "Pool icons",
+            "example": f"curl -s '{base}/api/v1/icons.json?kind=pool'",
+            "returns": (
+                "{\n"
+                '  "generated_at": "2026-12-03T13:20:00Z",\n'
+                '  "sizes": [128, 256],\n'
+                '  "pool": {\n'
+                '    "epicpool.io": { "name": "Epic Pool", "host": "epicpool.io",\n'
+                '      "url": "' + base + '/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-256.png",\n'
+                '      "urls": { "128": "...", "256": "..." }, "updated_at": "..." }\n'
+                "  }\n"
+                "}"
+            ),
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/icons/{hash}-{size}.png",
             "anchor": "icons",
             "tag": "images",

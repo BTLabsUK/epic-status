@@ -168,6 +168,9 @@ keyed by pixel width), `hash` and `updated_at`, or `null` when it has none — s
 host's initials then. Files are square PNGs named by their content hash, served from
 `/api/v1/icons/` with a one-year immutable cache: a changed icon has a new URL. Over the
 onion service the URLs are on the onion address.
+
+`/api/v1/icons.json` lists every icon in one small answer, keyed by kind and `id`, for a
+site that shows its own list of pools or servers and wants their icons from here.
 """
 
 
@@ -1040,6 +1043,54 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 },
             },
             status_code=200 if ok else 503,
+        )
+
+    @app.head("/api/v1/icons.json", include_in_schema=False)
+    @app.get(
+        "/api/v1/icons.json",
+        tags=["lists"],
+        summary="Server icons, by kind and id",
+        description=(
+            "Every listed server, Epicbox relay and pool that has an approved icon, keyed by "
+            "kind (`node`, `epicbox`, `pool`) and then by its `id`, with its display `name`, "
+            "`host`, the largest PNG as `url` and every size in `urls`. One small read for an "
+            "explorer or a wallet that shows icons beside its own list of pools. A server "
+            "without an icon is absent: show its initials. `?kind=pool` keeps one kind. An "
+            "instance whose operator set no icons answers with empty maps."
+        ),
+        responses={200: {"model": schemas.IconIndex}},
+    )
+    async def iconsjson_response(kind: str | None = None) -> Response:
+        wanted = _kind_or_none(kind)
+        active = service.icons.active()
+        base, sizes = service.icon_base_url(), service.icon_settings.sizes
+        out: dict[str, dict[str, Any]] = {
+            k.value: {} for k in Kind if wanted in (None, k)
+        }
+        for chain_ in service.chains():
+            snap = service.snapshot_for(chain_)
+            if snap is None:
+                continue
+            for status in (*snap.nodes, *snap.epicbox, *snap.pools):
+                t = status.target
+                if t.kind.value not in out or t.slug in out[t.kind.value]:
+                    continue
+                icon = server_icons.public_icon(active.get((t.kind.value, t.slug)), base, sizes)
+                if icon is None:
+                    continue
+                out[t.kind.value][t.slug] = {
+                    "name": t.operator or t.label or t.display_host,
+                    "host": t.display_host,
+                    "url": icon["url"],
+                    "urls": icon["urls"],
+                    "updated_at": icon["updated_at"],
+                }
+        return Response(
+            json.dumps({"generated_at": stamp(datetime.now(UTC)), "sizes": list(sizes), **out}, separators=(",", ":")),
+            media_type="application/json",
+            # Short: a new icon should reach explorers within minutes. The files it names
+            # are content-addressed and cached for a year.
+            headers={"cache-control": "public, max-age=300", **cors()},
         )
 
     @app.api_route(

@@ -25,8 +25,10 @@ from epic_status.api import create_app
 from epic_status.config import REPO_ROOT
 from epic_status.models import Kind
 from epic_status.server_icons import (
+    IconOrigin,
     IconRejected,
     IconSettings,
+    IconStatus,
     UploadLimiter,
     load_icon_settings,
     normalise,
@@ -514,6 +516,32 @@ async def test_admin_upload_replace_and_remove(app: FastAPI, client: httpx.Async
     body = (await client.get("/api/v1/status.json")).json()
     assert node_row(body)["icon"] is None
     assert (await client.get(f"/api/v1/icons/{new_hash}-256.png")).status_code == 404
+
+
+async def test_icon_index_lists_listed_servers_with_an_icon(app: FastAPI, client: httpx.AsyncClient) -> None:
+    empty = await client.get("/api/v1/icons.json")
+    assert empty.status_code == 200
+    assert empty.headers["access-control-allow-origin"] == "*"
+    body = empty.json()
+    assert body["sizes"] == [128, 256]
+    assert body["node"] == {} and body["epicbox"] == {} and body["pool"] == {}
+
+    service = app.state.service
+    item = normalise(image_bytes(), service.icon_settings)
+    service.icons.add(item, kind="node", slug="node.example.org", origin=IconOrigin.ADMIN, status=IconStatus.ACTIVE)
+    # An icon for a server nobody lists is not published.
+    other = normalise(image_bytes(colour=(0, 0, 200, 255)), service.icon_settings)
+    service.icons.add(other, kind="pool", slug="gone.example.org", origin=IconOrigin.ADMIN, status=IconStatus.ACTIVE)
+
+    entry = (await client.get("/api/v1/icons.json")).json()["node"]["node.example.org"]
+    assert entry["host"] == "node.example.org:3413"
+    assert entry["url"] == f"https://status.example.org/api/v1/icons/{item.hash}-256.png"
+    assert set(entry["urls"]) == {"128", "256"}
+
+    pools = (await client.get("/api/v1/icons.json?kind=pool")).json()
+    assert set(pools) == {"generated_at", "sizes", "pool"}
+    assert pools["pool"] == {}
+    assert (await client.get("/api/v1/icons.json?kind=bogus")).status_code == 400
 
 
 async def test_onion_requests_get_onion_icon_urls(tmp_path: Path) -> None:

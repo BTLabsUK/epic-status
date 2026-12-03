@@ -586,6 +586,22 @@ class EpicboxList(BaseModel):
     )
 
 
+class IndexedIcon(BaseModel):
+    name: str = Field(description="The name the board shows.", examples=["Epic Pool"])
+    host: str = Field(examples=["epicpool.io"])
+    url: str = Field(examples=["https://status.example.org/api/v1/icons/3f9c0a6d1b2e4c5f7a8b-256.png"])
+    urls: dict[str, str] = Field(description="Every rendition, keyed by its width in pixels.")
+    updated_at: str = Field(examples=["2026-10-24T15:40:00Z"])
+
+
+class IconIndex(BaseModel):
+    generated_at: str
+    sizes: list[int] = Field(examples=[[128, 256]])
+    node: dict[str, IndexedIcon] = Field(default_factory=dict, description="By the node's `id`.")
+    epicbox: dict[str, IndexedIcon] = Field(default_factory=dict, description="By the relay's `id`.")
+    pool: dict[str, IndexedIcon] = Field(default_factory=dict, description="By the pool's `id`, its host.")
+
+
 class PoolList(BaseModel):
     meta: ListMeta
     generated_at: str
