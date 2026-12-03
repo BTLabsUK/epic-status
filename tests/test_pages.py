@@ -13,7 +13,10 @@ in both states the service actually serves — before the first sweep, and after
 
 from __future__ import annotations
 
+import json
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -29,7 +32,7 @@ from epic_status.models import (
     Target,
     TargetStatus,
 )
-from epic_status.render import render_api, render_board, render_history, render_submit
+from epic_status.render import render_api, render_board, render_history, render_rates, render_submit
 
 
 def _checks(results: list[bool]) -> list[Check]:
@@ -129,6 +132,17 @@ def test_board_renders(snapshot: Snapshot) -> None:
     assert "The chain is" in html
 
 
+def test_board_shows_the_epic_price_linked_to_rates(snapshot: Snapshot, tmp_path: Path) -> None:
+    (tmp_path / "health.json").write_text(json.dumps(
+        {"epic": {"usd": 0.98113, "status": "degraded", "change_24h": -0.0123}}))
+    html = render_board(snapshot=snapshot, settings=Settings(rates_dir=tmp_path))
+    assert re.search(r'<dt>EPIC</dt>\s*<dd><a href="/rates">\$0\.9811</a><span class="denom"> -1\.2%</span>', html)
+    assert "<small>Degraded</small>" in html
+    assert 'href="/rates"' in html
+    empty = render_board(snapshot=snapshot, settings=Settings(rates_dir=tmp_path / "none"))
+    assert "<dt>EPIC</dt>" not in empty
+
+
 def test_api_reference_renders() -> None:
     """The regression this file exists for: /api extends the shared layout and needs its
     whole context, and a missing key under StrictUndefined is a 500 rather than a blank."""
@@ -164,7 +178,7 @@ def test_history_renders_with_no_snapshot() -> None:
 # ------------------------------------------------------------------ shared layout
 
 
-@pytest.mark.parametrize("page", ["board", "api", "history", "submit"])
+@pytest.mark.parametrize("page", ["board", "api", "history", "submit", "rates"])
 def test_every_page_carries_the_layout_contract(page: str, snapshot: Snapshot) -> None:
     """The specific keys base.html reads. A page that extends the layout without them is
     a 500, and the failure is per-route rather than global — which is why it survived a
@@ -174,6 +188,7 @@ def test_every_page_carries_the_layout_contract(page: str, snapshot: Snapshot) -
         "api": lambda: render_api(settings=SETTINGS),
         "history": lambda: render_history(snapshot=snapshot, settings=SETTINGS, bars={}),
         "submit": lambda: render_submit(snapshot=snapshot, settings=SETTINGS),
+        "rates": lambda: render_rates(snapshot=snapshot, settings=SETTINGS),
     }[page]()
 
     assert "data-epicbox-protocol=" in html
