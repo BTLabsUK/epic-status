@@ -7,7 +7,8 @@
  * with no script, no canvas or no data the mount simply stays as the server sent it.
  *
  * Data: /static/globe.json (land mask and one place per currency, built by
- * tools/build_globe_data.py) and the signed rates file the page's own API publishes.
+ * tools/build_globe_data.py), the small flags in /static/flags-small/ (built by
+ * tools/build_globe_flags.py) and the signed rates file the page's own API publishes.
  * Prices already in the document (`data-code` + `data-rate`) are used first, so the first
  * label does not wait for a request.
  */
@@ -19,7 +20,7 @@
 
   var DATA_URL = mount.getAttribute('data-globe-src') || '/static/globe.json';
   var RATES_URL = mount.getAttribute('data-rates-src') || '/api/v1/rates/latest.json';
-  var FLAGS_URL = mount.getAttribute('data-flags-src') || '/static/flags/';
+  var FLAGS_URL = mount.getAttribute('data-flags-src') || '/static/flags-small/';
 
   var RAD = Math.PI / 180;
   var TILT = 16 * RAD; // latitude at the centre of the disc
@@ -32,13 +33,14 @@
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var stage, canvas, ctx, layer, button;
+  var stage, canvas, ctx, layer, button, caption;
   var dots = null; // Float32Array: sin(lat), cos(lat), sin(lon), cos(lon) per land dot
   var places = [];
   var rates = {};
   var tags = []; // labels on screen
   var colours = {};
   var w = 0, h = 0, R = 0, cx = 0, cy = 0, dpr = 1;
+  var capW = 0, capH = 0; // the corner the caption takes
   var lon0 = 0; // longitude at the centre of the disc, radians
   var playing = !reduced, visible = true, dragging = false;
   var raf = 0, last = 0, lastSpawn = 0, refreshTimer = 0;
@@ -138,7 +140,7 @@
     flag.decoding = 'async';
     // A currency whose flag file is missing is left out from then on.
     flag.onerror = function () { place.dead = true; tag.until = 0; };
-    flag.src = FLAGS_URL + place.flag + '.svg';
+    flag.src = FLAGS_URL + place.flag + '.png';
     var code = document.createElement('span');
     code.className = 'rg-code';
     code.textContent = place.code.toUpperCase();
@@ -161,7 +163,8 @@
 
   function fits(tag) {
     if (tag.x < 2 || tag.y < 2 || tag.x + tag.tw > w - 2 || tag.y + tag.th > h - 2) return false;
-    // Keep the corner with the pause button free.
+    // Keep the corners with the caption and the pause button free.
+    if (tag.x < capW + 8 && tag.y < capH + 6) return false;
     if (tag.x + tag.tw > w - 48 && tag.y + tag.th > h - 48) return false;
     for (var i = 0; i < tags.length; i++) {
       var o = tags[i];
@@ -257,6 +260,8 @@
     R = Math.max(40, Math.min(h / 2 - 10, w * 0.4));
     cx = w / 2;
     cy = h / 2;
+    capW = caption.offsetLeft + caption.offsetWidth;
+    capH = caption.offsetTop + caption.offsetHeight;
     if (reduced || !playing) { clearTags(); fillStill(); }
     draw(performance.now());
   }
@@ -339,7 +344,8 @@
       var gone = now >= tag.until || projectPlace(tag.place) < 0.12;
       if (!gone) {
         tagBox(tag, px, py);
-        gone = tag.x < 0 || tag.y < 0 || tag.x + tag.tw > w || tag.y + tag.th > h;
+        gone = tag.x < 0 || tag.y < 0 || tag.x + tag.tw > w || tag.y + tag.th > h ||
+          (tag.x < capW && tag.y < capH);
       }
       if (gone) { retire(tag); tags.splice(i, 1); }
     }
@@ -380,8 +386,38 @@
 
   /* ----------------------------------------------------------------- setup */
 
+  var NS = 'http://www.w3.org/2000/svg';
+
+  // The Epic Cash mark, as one path.
+  var EPIC = 'M57.9 16.5C58.6 16.1 58.6 15.2 57.9 14.8L51.6 11.1C51.3 11 50.9 11 50.6 11.1L46.2 13.6L54.6 18.5L57.9 16.5Z' +
+    'M19 29.9L19 37.4C19 38.2 19.8 38.6 20.5 38.3L53.1 19.3L44.8 14.5L19.5 29.1C19.2 29.2 19 29.6 19 29.9Z' +
+    'M25.3 48.3L31.9 52.1C32.2 52.3 32.6 52.3 32.9 52.1L57.9 37.7L57.9 27.7L25.3 46.6C24.6 47 24.6 47.9 25.3 48.3Z' +
+    'M63.7 34.4C64 34.2 64.2 33.9 64.2 33.5L64.2 25.7C64.2 24.9 63.4 24.5 62.7 24.8L59.4 26.8L59.4 36.9L63.7 34.4Z' +
+    'M32 74L32.1 74L41.3 68.7L64.1 55.5L64.1 44.8L59.4 47.6L57.9 48.4L40.4 58.5L32 63.3L9.2 50.2L9.2 23.8L35.1 8.9' +
+    'L36.5 8.1L41.3 5.3L32 0L0 18.5L0 55.5L32 74Z';
+
+  // What the labels are prices of: the mark and "1 EPIC =" in the corner.
+  function legend() {
+    var el = document.createElement('div');
+    el.className = 'rg-cap';
+    el.setAttribute('aria-hidden', 'true'); // the page's own heading says it to a screen reader
+    el.setAttribute('translate', 'no');
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'rg-epic');
+    svg.setAttribute('viewBox', '0 0 64.2 74');
+    svg.setAttribute('width', '13');
+    svg.setAttribute('height', '15');
+    var mark = document.createElementNS(NS, 'path');
+    mark.setAttribute('d', EPIC);
+    svg.appendChild(mark);
+    var text = document.createElement('span');
+    text.textContent = '1 EPIC =';
+    el.appendChild(svg);
+    el.appendChild(text);
+    return el;
+  }
+
   function icon() {
-    var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 12 12');
     svg.setAttribute('width', '12');
@@ -407,11 +443,13 @@
     layer = document.createElement('div');
     layer.className = 'rg-tags';
     layer.setAttribute('aria-hidden', 'true');
+    caption = legend();
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'rg-toggle';
     button.appendChild(icon());
     stage.appendChild(canvas);
+    stage.appendChild(caption);
     stage.appendChild(layer);
     stage.appendChild(button);
     mount.appendChild(stage);
