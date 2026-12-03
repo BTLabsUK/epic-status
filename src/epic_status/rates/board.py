@@ -1,35 +1,30 @@
 """The rates collector as the status board sees it: the Rates page's figures, the
-board's one-line price, and the operator alarms.
+board's one-line price, and the health check.
 
 The board and the collector share only the output directory. The board reads
 `health.json` (plain), and the payloads of `latest.json` and `history/usd.json` without
 checking their signatures: these are files this host wrote a minute ago, and the page only
 shows them. Clients that act on the rates verify them (FORMAT.md).
 
-Alarms, checked once a minute by the board (a long-running service; the collector is a
-oneshot and has nobody to remember that it already complained):
+The health check, `GET /rates/ok` on the board, which btmon polls (docs/rates.md): 503
+with one line naming the problem, 200 when all is well. btmon sends the alerts. Problems:
   - EPIC stale: the collector says `stale`, or has no price at all;
   - a source failing for over `alarms.source_down_s` (1 h);
-  - the files older than `alarms.files_old_s` (10 min): the timer or the collector is broken.
-One message when a problem appears, nothing while it lasts, and one recovery note when
-everything is clear again. The state is in memory: a board restart during an outage
-repeats the alarm once, which is the safe side.
+  - `latest.json` or `health.json` older than `alarms.files_old_s` (10 min): the timer or the
+    collector is broken.
 """
 
 from __future__ import annotations
 
 import base64
 import json
-import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from .config import Alarms
-
-log = logging.getLogger("epic_status.rates.board")
 
 CHART_W, CHART_H = 300.0, 90.0
 
@@ -98,31 +93,20 @@ def problems(health: dict[str, Any] | None, now: datetime, cfg: Alarms) -> dict[
     return out
 
 
-Send = Callable[[str, str], Awaitable[None] | None]
-"""(state "alarm" or "recovered", detail) -> deliver. Must not raise."""
-
-
-class Watcher:
-    """Turns successive `problems` into one alarm per new problem and one recovery note."""
-
-    def __init__(self, send: Send):
-        self.send = send
-        self.active: dict[str, str] = {}
-
-    async def check(self, current: dict[str, str]) -> None:
-        new = {k: v for k, v in current.items() if k not in self.active}
-        cleared = bool(self.active) and not current
-        self.active = dict(current)
-        if new:
-            await self._send("alarm", "; ".join(new[k] for k in sorted(new)))
-        elif cleared:
-            await self._send("recovered", "rates: all clear")
-
-    async def _send(self, state: str, detail: str) -> None:
-        log.warning("rates %s: %s", state, detail)
-        result = self.send(state, detail)
-        if result is not None:
-            await result
+def check(out: Path, now: datetime, cfg: Alarms) -> str | None:
+    """None when the rates are healthy, otherwise one line naming every problem, for
+    `GET /rates/ok`. Looks at `health.json` and the age of `latest.json` on disk."""
+    if not out.is_dir():
+        return "rates directory missing"
+    found = problems(read_health(out), now, cfg)
+    try:
+        latest_age = now.timestamp() - (out / "latest.json").stat().st_mtime
+    except OSError:
+        found["latest"] = "latest.json missing"
+    else:
+        if latest_age > cfg.files_old_s:
+            found["latest"] = f"latest.json not updated for {int(latest_age // 60)} min"
+    return "; ".join(found[k] for k in sorted(found)) or None
 
 
 # ---------------------------------------------------------------------------- page

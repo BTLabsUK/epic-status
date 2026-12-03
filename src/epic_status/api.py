@@ -34,7 +34,7 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import admin_routes, schemas, server_icons
@@ -95,7 +95,6 @@ _FEED_EVENTS = 50
 _OCCURRENCE_TIMES = 50
 
 _ICON_PRUNE_INTERVAL_S = 3600.0
-_RATES_WATCH_INTERVAL_S = 60.0
 """How often rejected and replaced icons past their retention are deleted."""
 
 #: Routes that take an image upload, and so a body larger than a form of text. Each is
@@ -286,8 +285,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             release_task = asyncio.create_task(service.releases.run(), name="releases")
             prune_task = asyncio.create_task(_run_icon_prune(service), name="icon-prune")
-            rates_task = asyncio.create_task(_run_rates_watch(service), name="rates-watch")
-            tasks = (poll_task, validate_task, release_task, prune_task, rates_task)
+            tasks = (poll_task, validate_task, release_task, prune_task)
             try:
                 yield
             finally:
@@ -511,6 +509,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         it was made, the majors, FX coverage, every source's health, the files, credits."""
         html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.chains())
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
+
+    @app.api_route("/rates/ok", methods=["GET", "HEAD"], response_class=PlainTextResponse, include_in_schema=False)
+    async def rates_ok() -> PlainTextResponse:
+        """The rates health check for btmon (rates/board.py `check`): 200 `ok`, or 503 with
+        one line naming what is wrong. A rates.toml that cannot be read is a 503 too."""
+        try:
+            alarms = rates_config.load(settings.rates_config).alarms
+            problem = await asyncio.to_thread(rates_board.check, settings.rates_dir, datetime.now(UTC), alarms)
+        except Exception:  # noqa: BLE001 - answer the check, never a 500 page
+            log.exception("rates check failed")
+            problem = "rates check failed, see the board log"
+        return PlainTextResponse(
+            (problem or "ok") + "\n", status_code=503 if problem else 200, headers={"cache-control": "no-store", **security_headers()}
+        )
 
     @app.api_route("/feed.atom", methods=["GET", "HEAD"], include_in_schema=False)
     async def feed(
@@ -1304,31 +1316,6 @@ async def _read_public_icon(
         return await server_icons.read_upload(upload, cfg), None
     except IconRejected as exc:
         return None, str(exc)
-
-
-async def _run_rates_watch(service: Service) -> None:
-    """Operator alarms for the rates collector (rates/board.py). Off on an instance with
-    no rates output directory, or when rates.toml cannot be read: the board does not
-    depend on the collector, and must not stop for it."""
-    out = service.settings.rates_dir
-    if not out.is_dir():
-        log.info("rates watch off: %s is not a directory", out)
-        return
-    try:
-        alarms = rates_config.load(service.settings.rates_config).alarms
-    except Exception:  # noqa: BLE001 - a broken rates.toml must not take the board down
-        log.exception("rates watch off: %s unreadable", service.settings.rates_config)
-        return
-    watcher = rates_board.Watcher(service.notifier.rates)
-    while True:
-        try:
-            health = await asyncio.to_thread(rates_board.read_health, out)
-            await watcher.check(rates_board.problems(health, datetime.now(UTC), alarms))
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.exception("rates watch failed")
-        await asyncio.sleep(_RATES_WATCH_INTERVAL_S)
 
 
 async def _run_icon_prune(service: Service) -> None:

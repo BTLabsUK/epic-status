@@ -1,12 +1,12 @@
-"""The board's side of the rates: alarm thresholds, one alarm and one recovery, the
-Rates page, the board's price line and the bot message."""
+"""The board's side of the rates: the problem thresholds, the btmon check at /rates/ok,
+the Rates page and the board's price line."""
 
 from __future__ import annotations
 
-import asyncio
 import json
+import os
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +14,7 @@ import httpx
 import respx
 
 from epic_status.config import Settings
-from epic_status.notify import Notifier
+from epic_status.api import create_app
 from epic_status.rates import board, collect
 from epic_status.rates.config import RatesConfig
 from epic_status.rates.sign import fmt_ts
@@ -60,39 +60,6 @@ def test_problem_thresholds(cfg: RatesConfig) -> None:
     assert set(got) == {"source:bitstamp", "source:coinbase"}
     assert got["source:bitstamp"] == "bitstamp down 61 min: HTTP 503"
     assert "never answered" in got["source:coinbase"]
-
-
-async def test_one_alarm_then_one_recovery() -> None:
-    sent: list[tuple[str, str]] = []
-    w = board.Watcher(lambda state, detail: sent.append((state, detail)))
-    await w.check({})
-    await w.check({"epic": "EPIC price is stale"})
-    await w.check({"epic": "EPIC price is stale"})
-    await w.check({"epic": "EPIC price is stale", "files": "rates files not updated"})
-    await w.check({"files": "rates files not updated"})
-    await w.check({})
-    await w.check({})
-    assert sent == [("alarm", "EPIC price is stale"), ("alarm", "rates files not updated"),
-                    ("recovered", "rates: all clear")]
-
-
-async def test_notifier_rates_message(tmp_path: Path) -> None:
-    url = "http://bot.example.internal:8790/status/notify"
-    seen: list[httpx.Request] = []
-
-    def bot(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return httpx.Response(200, json={"ok": True})
-
-    n = Notifier(Settings(db=tmp_path / "s.db", prober_id="t", site_url="https://status.example.org/",
-                          notify_url=url, notify_token="t" * 43),
-                 retry_delays=(0.0,), client=httpx.AsyncClient(transport=httpx.MockTransport(bot)))
-    n.rates("alarm", "nonkyc down 61 min: HTTP 503")
-    await asyncio.gather(*n._tasks)
-    body = json.loads(seen[0].content)
-    assert body["kind"] == "rates" and body["state"] == "alarm" and body["host"] == "status.example.org"
-    assert body["link"] == "https://status.example.org/rates" and body["detail"].startswith("nonkyc")
-    await n.aclose()
 
 
 def test_chart() -> None:
@@ -157,3 +124,67 @@ def test_page_with_a_chart_and_notes(tmp_path: Path) -> None:
     assert "being held" in html and "xmr leg off" in html and "ARS 9 d" in html and "NGN" in html
     assert "frankfurter 150, ecb 10" in html
     assert "rt-state-degraded" in html
+
+
+# ---------------------------------------------------------------------------- /rates/ok
+
+def _write_out(out: Path, *, files_age_s: float = 0, latest_age_s: float | None = None,
+               **over: Any) -> None:
+    """health.json stamped `files_age_s` ago and a latest.json with that mtime (or
+    `latest_age_s`), against the real clock: the route reads the time itself."""
+    now = datetime.now(UTC)
+    h = health(as_of=fmt_ts(now - timedelta(seconds=files_age_s)),
+               sources=[{"id": "nonkyc", "kind": "epic", "ok": True, "last_ok": fmt_ts(now)}])
+    h.update(over)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "health.json").write_text(json.dumps(h))
+    (out / "latest.json").write_text("{}")
+    mtime = now.timestamp() - (files_age_s if latest_age_s is None else latest_age_s)
+    os.utime(out / "latest.json", (mtime, mtime))
+
+
+async def _get_ok(tmp_path: Path, out: Path) -> httpx.Response:
+    app = create_app(Settings(db=tmp_path / "s.db", prober_id="t", targets_file=tmp_path / "t.toml",
+                              rates_dir=out))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as c:
+        return await c.get("/rates/ok")
+
+
+async def test_rates_ok_healthy(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    _write_out(out, files_age_s=30)
+    r = await _get_ok(tmp_path, out)
+    assert r.status_code == 200 and r.text == "ok\n"
+    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["content-type"].startswith("text/plain")
+
+
+async def test_rates_ok_each_problem(tmp_path: Path) -> None:
+    now = datetime.now(UTC)
+    down = {"id": "kraken", "kind": "crypto", "ok": False, "last_error": "HTTP 503",
+            "last_ok": fmt_ts(now - timedelta(seconds=3600 + 120))}
+    brief = dict(down, id="bitstamp", last_ok=fmt_ts(now - timedelta(seconds=600)))
+    cases: list[tuple[dict[str, Any], str]] = [
+        ({"epic": {"usd": 0.98, "status": "stale"}}, "EPIC price is stale"),
+        ({"epic": {"usd": None, "status": "stale"}}, "EPIC price is stale"),
+        ({"sources": [down, brief]}, "kraken down 62 min: HTTP 503"),
+        ({"files_age_s": 601, "latest_age_s": 30}, "rates files not updated (last run 10 min ago)"),
+        ({"latest_age_s": 660}, "latest.json not updated for 11 min"),
+    ]
+    for i, (over, want) in enumerate(cases):
+        out = tmp_path / f"out{i}"
+        _write_out(out, **over)
+        r = await _get_ok(tmp_path, out)
+        assert r.status_code == 503, want
+        assert r.text == want + "\n"
+        assert r.headers["cache-control"] == "no-store"
+
+
+async def test_rates_ok_missing_files(tmp_path: Path) -> None:
+    r = await _get_ok(tmp_path, tmp_path / "none")
+    assert r.status_code == 503 and r.text == "rates directory missing\n"
+    out = tmp_path / "empty"
+    out.mkdir()
+    r = await _get_ok(tmp_path, out)
+    assert r.status_code == 503
+    assert r.text == "rates health.json is missing or unreadable; latest.json missing\n"

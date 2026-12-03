@@ -47,8 +47,6 @@ class Notifier:
         self.url = settings.notify_url.strip()
         self.token = settings.notify_token.strip()
         self.admin_url = settings.site_url.rstrip("/") + "/admin"
-        self.rates_url = settings.site_url.rstrip("/") + "/rates"
-        self.site_host = httpx.URL(settings.site_url).host or settings.site_url
         self.retry_delays = tuple(retry_delays)
         self._tasks: set[asyncio.Task[None]] = set()
         self._client = client
@@ -75,47 +73,6 @@ class Notifier:
             return
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
-
-    def rates(self, state: str, detail: str) -> None:
-        """Queue an operator note about the rates collector (rates/board.py): `state` is
-        "alarm" or "recovered", `detail` one line naming what is wrong. Never raises.
-
-        The bot needs to know kind "rates"; one that does not answers 400, which is not
-        retried, and the alarm is still in the board's log.
-        """
-        if not self.enabled:
-            return
-        body: dict[str, str | bool] = {
-            "kind": "rates",
-            "host": self.site_host,
-            "received": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "link": self.rates_url,
-            "state": state,
-            "detail": detail[:500],
-        }
-        try:
-            task = asyncio.get_running_loop().create_task(
-                self._send(body, f"rates {state}"), name="notify-rates"
-            )
-        except RuntimeError:
-            log.warning("no running loop; rates %s notice dropped", state)
-            return
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-
-    async def _send(self, body: dict[str, str | bool], what: str) -> None:
-        for attempt, delay in enumerate(self.retry_delays, start=1):
-            if delay:
-                await asyncio.sleep(delay)
-            outcome = await self._post(body)
-            if outcome is None:
-                log.info("%s notice sent (attempt %d)", what, attempt)
-                return
-            retryable, reason = outcome
-            log.warning("%s notice failed (attempt %d/%d): %s", what, attempt, len(self.retry_delays), reason)
-            if not retryable:
-                return
-        log.error("%s notice dropped after %d attempts", what, len(self.retry_delays))
 
     async def _deliver(
         self, kind: str, host: str, when: datetime, *, icon: bool = False
