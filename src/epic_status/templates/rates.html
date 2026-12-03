@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% set page = 'rates' %}
+{% block title %}Rates — {{ site_name }}{% endblock %}
+
+{#
+  The rates collector, as a page (rates/board.py). It shows what the signed files under
+  /api/v1/rates/ say and how the price was made: each market and why it counts or not,
+  the majors that convert to crypto, FX coverage, every source's health and the gap to
+  CoinGecko, which is compared and never served. The chart is inline SVG with its geometry
+  in attributes: the CSP allows no inline style or script.
+#}
+{% block content %}
+<div class="page-head">
+  <h1>Rates</h1>
+  {% if r.available %}
+  <dl class="mn-facts rt-facts">
+    <div><dt>EPIC</dt><dd class="num">{{ r.price }}</dd></div>
+    {% if r.change_24h %}<div><dt>24 h</dt><dd class="num">{{ r.change_24h }}</dd></div>{% endif %}
+    <div><dt>Status</dt><dd><span class="rt-state rt-state-{{ r.status }}">{{ {'ok': 'Live', 'degraded': 'Degraded', 'stale': 'Stale'}.get(r.status, 'No price') }}</span></dd></div>
+    <div><dt>Volume, 24 h</dt><dd class="num">{{ r.volume }}</dd></div>
+    <div><dt>Currencies</dt><dd class="num">{{ r.served }}</dd></div>
+  </dl>
+  <p class="rt-stamp{% if not r.fresh %} is-old{% endif %}">Updated {{ r.age }} ago{% if r.as_of %}, <time datetime="{{ r.as_of }}">{{ r.as_of | replace('T', ' ') | replace('Z', ' UTC') }}</time>{% endif %}. The collector runs every minute.</p>
+  {% else %}
+  <p>No rates yet. The collector has not written its files on this instance.</p>
+  {% endif %}
+</div>
+
+{% if r.available %}
+<section class="group group-primary" aria-labelledby="rt-price">
+  <div class="group-head">
+    <h2 id="rt-price">EPIC price</h2>
+    <span class="group-count"><a href="/api/v1/rates/latest.json">latest.json</a></span>
+  </div>
+  {% if r.chart %}
+  <figure class="mn-chart rt-chart">
+    <svg viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="EPIC in USD over 7 days, from {{ r.chart.lo }} to {{ r.chart.hi }}">
+      <line class="mn-grid" x1="0" y1="4" x2="300" y2="4" />
+      <line class="mn-grid" x1="0" y1="86" x2="300" y2="86" />
+      <path class="mn-line rt-line" d="{{ r.chart.d }}" />
+    </svg>
+    <figcaption><span>7 days, hourly · {{ r.chart.change }}</span><span class="num">{{ r.chart.lo }} – {{ r.chart.hi }}</span></figcaption>
+  </figure>
+  {% endif %}
+  <p class="rt-note">
+    A volume-weighted mean of the markets below, {{ r.markets_used }} in use{% if r.spread %}, {{ r.spread }} apart{% endif %}.
+    {% if r.held %}A jump over the guard is being held until the next runs confirm it.{% endif %}
+    {% if r.coingecko %}CoinGecko says {{ r.coingecko.price }}: <span class="{{ 'rt-warn' if r.coingecko.wide }}">{{ r.coingecko.gap }}</span> from ours. Compared only, never served.{% endif %}
+  </p>
+  <div class="mn-scroll">
+  <table class="mn-table">
+    <thead><tr><th scope="col">Market</th><th scope="col" class="num">Price</th><th scope="col" class="num">Volume, 24 h</th><th scope="col" class="num">Book spread</th><th scope="col" class="num">Last trade</th><th scope="col">Used</th></tr></thead>
+    <tbody>
+      {% for m in r.markets %}
+      <tr class="{{ 'state-ok' if m.used else 'state-down' }}">
+        <th scope="row">NonKYC {{ m.pair }}</th>
+        <td class="num">{{ m.usd }}</td><td class="num">{{ m.volume }}</td><td class="num">{{ m.spread }}</td><td class="num">{{ m.age }}</td>
+        <td>{{ 'Yes' if m.used else 'No' }}{% if m.why %}<span class="mn-sub">{{ m.why | replace('_', ' ') }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="group" aria-labelledby="rt-majors">
+  <div class="group-head"><h2 id="rt-majors">Crypto, in USD</h2><span class="group-count">median of Coinbase, Kraken, Bitstamp</span></div>
+  <div class="mn-scroll">
+  <table class="mn-table">
+    <thead><tr><th scope="col">Asset</th><th scope="col" class="num">Price</th><th scope="col" class="num">Venues</th></tr></thead>
+    <tbody>
+      {% for m in r.majors %}<tr><th scope="row">{{ m.asset }}</th><td class="num">{{ m.price }}</td><td class="num">{{ m.venues }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="group" aria-labelledby="rt-fx">
+  <div class="group-head"><h2 id="rt-fx">Currencies</h2><span class="group-count"><a href="/api/v1/rates/currencies.json">currencies.json</a></span></div>
+  <p class="rt-note">
+    {{ r.fx_count }} fiat currencies and metals from the {{ r.fx_date or 'unknown' }} reference rates
+    ({% for s, n in r.fx_sources.items() %}{{ s }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}).
+    Frankfurter is checked against the ECB and NBP tables; a rate more than 2% off uses the central bank.
+  </p>
+  {% if r.fx_old %}
+  <p class="rt-note">Older than the rest: {% for c, d in r.fx_old %}{{ c | upper }} {{ d }} d{{ ', ' if not loop.last }}{% endfor %}.</p>
+  {% endif %}
+  {% if r.fx_notes %}
+  <ul class="rt-notes">
+    {% for c, n in r.fx_notes %}<li><b>{{ c }}</b> {{ n }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="group" aria-labelledby="rt-sources">
+  <div class="group-head"><h2 id="rt-sources">Sources</h2><span class="group-count"><a href="/api/v1/rates/health.json">health.json</a></span></div>
+  <div class="mn-scroll">
+  <table class="mn-table">
+    <thead><tr><th scope="col">Source</th><th scope="col">For</th><th scope="col">State</th><th scope="col" class="num">Last answer</th><th scope="col">Note</th></tr></thead>
+    <tbody>
+      {% for s in r.sources %}
+      <tr class="{{ 'state-ok' if s.ok else 'state-down' }}">
+        <th scope="row">{{ s.id }}</th><td>{{ s.kind }}</td>
+        <td><span class="rt-state rt-state-{{ 'ok' if s.ok else 'stale' }}">{{ 'OK' if s.ok else 'Failing' }}</span></td>
+        <td class="num">{{ s.last_ok }}{{ ' ago' if s.last_ok != 'never' }}</td>
+        <td>{{ s.error or '' }}{% if s.held %}<span class="mn-sub">paused until {{ s.held | replace('T', ' ') | replace('Z', ' UTC') }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="group" aria-labelledby="rt-use">
+  <div class="group-head"><h2 id="rt-use">Use and credits</h2></div>
+  <p class="rt-note">
+    Free to use, for anyone: <a href="/api/v1/rates/latest.json">latest.json</a>,
+    <a href="/api/v1/rates/currencies.json">currencies.json</a> and
+    <code>/api/v1/rates/history/&lt;code&gt;.json</code> are signed (DSSE, Ed25519); check them against the
+    BT Labs rates key before you act on them. Please credit the sources.
+  </p>
+  <ul class="rt-credits">
+    {% for name, url, what in r.credits %}<li><a href="{{ url }}" rel="noopener">{{ name }}</a> <span class="mn-dim">{{ what }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

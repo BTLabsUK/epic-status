@@ -5889,3 +5889,83 @@ input[data-state='failed'] {
 .mn-idle:not(.is-folded) > .mn-idle-band > td {
   border-bottom: 1px solid var(--line);
 }
+
+/* ---------------------------------------------------------------- rates
+   /rates (templates/rates.html) borrows the mining page's facts, chart and tables; these
+   are what it adds. On the board, the EPIC price is one more fact after the counts: a full
+   row of its own on a phone, a fifth column on a desktop. */
+.fact-price {
+  grid-column: 1 / -1;
+}
+.fact-price dd a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.fact-price dd a:hover {
+  text-decoration: underline;
+}
+@media (min-width: 720px) {
+  .fact-price {
+    grid-column: auto;
+  }
+  .hero-facts:has(.fact-price) {
+    grid-template-columns: repeat(5, max-content);
+  }
+}
+.rt-stamp {
+  margin: var(--sp-12) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  color: var(--ink-dim);
+}
+.rt-stamp.is-old,
+.rt-warn {
+  color: var(--warn-ink);
+}
+.rt-state {
+  font-size: var(--t-small);
+  color: var(--ok-ink);
+}
+.rt-state-degraded {
+  color: var(--warn-ink);
+}
+.rt-state-stale,
+.rt-state-missing {
+  color: var(--danger-ink);
+}
+.rt-facts dd .rt-state {
+  font-family: var(--font-ui);
+  font-size: 1.25rem;
+}
+.rt-chart {
+  margin-bottom: var(--sp-16);
+}
+.rt-chart svg {
+  height: 140px;
+}
+.rt-line {
+  stroke: var(--gold-light);
+  stroke-width: 1.6;
+}
+[data-theme='light'] .rt-line {
+  stroke: var(--gold-deep);
+}
+.rt-note {
+  margin: 0 0 var(--sp-12);
+  color: var(--ink-dim);
+  font-size: var(--t-small);
+  max-width: 72ch;
+}
+.rt-notes,
+.rt-credits {
+  margin: 0;
+  padding-left: var(--sp-16);
+  font-size: var(--t-small);
+  display: grid;
+  gap: var(--sp-4);
+}
+.rt-notes b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  margin-right: var(--sp-6);
+}

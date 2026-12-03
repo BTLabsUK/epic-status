@@ -88,6 +88,14 @@
       <dd><span data-field="pools">{{ network.pools_healthy }}</span><span class="denom">/{{ network.pools_total }}</span></dd>
     </div>
     {% endif %}
+    {# The EPIC price from the rates collector, linked to its page. Absent with no price. #}
+    {% if rates_price %}
+    <div class="fact fact-price">
+      <dt>EPIC</dt>
+      <dd><a href="/rates">{{ rates_price.price }}</a>{% if rates_price.change %}<span class="denom"> {{ rates_price.change }}</span>{% endif %}</dd>
+      {% if rates_price.status != 'ok' %}<small>{{ rates_price.status | capitalize }}</small>{% endif %}
+    </div>
+    {% endif %}
   </dl>
   {% endif %}
 

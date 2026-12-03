@@ -42,6 +42,7 @@ from .models import (
 )
 from .probes.pool import ADAPTERS
 from .quickcheck import QuickCheckResult
+from .rates import board as rates_board
 from .score import version_behind
 from .web import onion_request
 
@@ -856,6 +857,8 @@ def render_board(
     # (kind, slug) → the approved server icon, drawn in each row's tile. Relative URLs, so
     # the onion mirror serves its own copies and a Tor reader never leaves Tor.
     context["server_icons"] = icons or {}
+    # The EPIC price, one line linked to /rates. Mainnet only: floonet coins have no price.
+    context["rates_price"] = rates_board.price_line(settings.rates_dir) if chain == Chain.MAINNET else None
     return _environment().get_template("board.html").render(**context)
 
 
@@ -1566,3 +1569,16 @@ def render_mining(
     context["m"] = mining_view(mining, history)
     context["algo_names"] = {k: n for k, n, _ in MINING_ALGOS}
     return _environment().get_template("mining.html").render(**context)
+
+
+def render_rates(
+    *,
+    snapshot: Snapshot | None,
+    settings: Settings,
+    chains: Sequence[Chain] = (),
+    now: datetime | None = None,
+) -> str:
+    """The Rates page (rates/board.py): the collector's price, sources and files."""
+    context = _base_context(snapshot, settings, chain=Chain.MAINNET, chains=chains, page="rates")
+    context["r"] = rates_board.view(settings.rates_dir, now or datetime.now(UTC))
+    return _environment().get_template("rates.html").render(**context)
