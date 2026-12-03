@@ -5891,9 +5891,8 @@ input[data-state='failed'] {
 }
 
 /* ---------------------------------------------------------------- rates
-   /rates (templates/rates.html) borrows the mining page's facts, chart and tables; these
-   are what it adds. On the board, the EPIC price is one more fact after the counts: a full
-   row of its own on a phone, a fifth column on a desktop. */
+   On the board, the EPIC price is one more fact after the counts (rates/board.py
+   `price_line`): a full row of its own on a phone, a fifth column on a desktop. */
 .fact-price {
   grid-column: 1 / -1;
 }
@@ -5912,60 +5911,596 @@ input[data-state='failed'] {
     grid-template-columns: repeat(5, max-content);
   }
 }
-.rt-stamp {
-  margin: var(--sp-12) 0 0;
+
+/* ---------------------------------------------------------------- rates page
+   /rates (templates/rates.html). The page is built from the board's parts: `.hero`, `.hero-facts`,
+   `.group`, `.rows`, `.row`, `.dot`, `.flag-img`. These rules only add what a price page
+   needs: its own track lists, the chart, the range switch and the currency cells.
+   No new colour tokens. Gold is not used for the chart line, for state or for selection. */
+
+/* ------------------------------------------------------------------ hero */
+.rt-hero-facts .fact-lead.is-old dd {
+  color: var(--ink-dim);
+}
+.rt-hero-facts .fact-lead.is-old small {
+  color: var(--danger-ink);
+}
+.rt-hero .rt-stamp {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-top: var(--sp-24);
+  color: var(--ink-dim);
+}
+.rt-hero .rt-stamp .dot {
+  width: 7px;
+  height: 7px;
+  flex-basis: 7px;
+}
+@media (min-width: 720px) {
+  .rt-hero-facts.has-change {
+    grid-template-columns: repeat(5, max-content);
+  }
+}
+@media (max-width: 719px) {
+  /* With the 24 h change there are four facts after the lead: two rows of two, no orphan. */
+  .rt-hero-facts.has-change {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  /* A wider second column than the board's quick check: it holds the globe. */
+  .rt-hero.has-qc {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+  }
+}
+
+/* "1 EPIC in": the main currencies, and the mount of the globe (`data-rates-globe`).
+   Server-rendered, so it is also what a reader without JavaScript sees. */
+.rt-world {
+  max-width: none;
+}
+.rt-world .qc-title {
+  margin: 0 0 var(--sp-8);
+}
+.rt-world-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sp-24);
+}
+@media (min-width: 1100px) {
+  .rt-world-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* With the globe mounted (`is-globe`, set by globe.js) the frame goes and the globe sits bare.
+   Beside the verdict the list is kept for screen readers only; stacked, it stays under the
+   globe. */
+.rt-world.is-globe {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rt-world.is-globe .qc-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (min-width: 1100px) {
+  .rt-world.is-globe .rt-world-list {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ------------------------------------------------------------ currency cell */
+.rt-cur {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  min-height: 2.25rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-small);
+}
+.rt-cur .flag-img,
+.rt-noflag {
+  flex: none;
+}
+.rt-cur > b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.rt-cur-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+.rt-cur-val {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rt-cur-val i,
+.rt-rows .m b i {
+  font-style: normal;
+  color: var(--ink-dim);
+}
+.rt-cur-val i {
+  margin-right: 0.3em;
+  unicode-bidi: isolate;
+}
+.rt-old {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-line);
+  border-radius: 3px;
+  padding: 0 var(--sp-4);
+}
+/* Coin marks are square. No hairline: a round mark in a framed box looks boxed by mistake. */
+.flag-img.rt-coin {
+  width: 18px;
+  height: 18px;
+  margin: 0 1px;
+  border: 0;
+  border-radius: 50%;
+}
+/* A currency no single country issues (CFA francs, XCD, XDR) and the metals. */
+.rt-noflag {
+  display: inline-block;
+  width: 20px;
+  height: 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) center / 8px 1px no-repeat,
+    var(--s2);
+}
+.rt-world-list .rt-cur:nth-child(-n + 2) {
+  border-top: 0;
+}
+@media (min-width: 1100px) {
+  .rt-world-list .rt-cur:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 1099px) {
+  /* Two columns: the name gives way, the code stays. Still read out by a screen reader. */
+  .rt-world-list .rt-cur-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ----------------------------------------------------------------- chart */
+.rt-range {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.rt-range > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 1.5rem;
+  padding: 0 var(--sp-8);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  line-height: 1;
+  color: var(--ink-dim);
+  text-decoration: none;
+}
+.rt-range a:hover {
+  color: var(--ink);
+  background: var(--s2);
+}
+/* The selected range is a filled chip in a surface tone: selection is not a brand moment. */
+.rt-range a[aria-current='true'] {
+  background: var(--s3);
+  color: var(--ink);
+  font-weight: 600;
+}
+.rt-range a:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+.rt-range span[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.group-primary.group-rates .group-head {
+  align-items: center;
+}
+.rt-chart {
+  margin: 0 0 var(--sp-20);
+}
+.rt-plot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-12);
+}
+.rt-chart .rt-plot svg {
+  height: 180px;
+}
+.rt-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3px 0;
   font-family: var(--font-mono);
   font-size: var(--t-micro);
   color: var(--ink-dim);
+  text-align: right;
 }
-.rt-stamp.is-old,
-.rt-warn {
-  color: var(--warn-ink);
+.rt-chart .rt-line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
-.rt-state {
-  font-size: var(--t-small);
-  color: var(--ok-ink);
+.rt-area {
+  fill: var(--ink);
+  fill-opacity: 0.05;
+  stroke: none;
 }
-.rt-state-degraded {
-  color: var(--warn-ink);
+/* The last value: a zero-length round-capped stroke, so it stays a circle in a stretched SVG. */
+.rt-last {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
-.rt-state-stale,
-.rt-state-missing {
-  color: var(--danger-ink);
+.rt-chart figcaption {
+  font-family: var(--font-mono);
+  margin-top: var(--sp-6);
 }
-.rt-facts dd .rt-state {
+.rt-chart-change {
   font-family: var(--font-ui);
-  font-size: 1.25rem;
 }
-.rt-chart {
-  margin-bottom: var(--sp-16);
+.rt-chart-change b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--ink);
 }
-.rt-chart svg {
-  height: 140px;
+
+/* ------------------------------------------------------------------ rows
+   The board's rows with this page's columns. Rows here do not open, so no pointer. */
+.rt-rows > .row {
+  cursor: default;
 }
-.rt-line {
-  stroke: var(--gold-light);
-  stroke-width: 1.6;
+.rt-rows .m b {
+  font-weight: 400;
 }
-[data-theme='light'] .rt-line {
-  stroke: var(--gold-deep);
+.rt-rows .m.is-off b,
+.rt-rows .m.is-off b i {
+  color: var(--warn-ink);
 }
-.rt-note {
+.rt-rows .row-state .denom {
+  color: var(--ink-dim);
+  font-weight: 400;
+}
+.rt-coins .row-state b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.rt-coins .row-state b span {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+}
+.rt-coins .row-state b .denom {
+  color: var(--ink-dim);
+}
+.rt-share {
+  display: none;
+}
+.rt-host-mark > .flag-img {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .rt-markets {
+    grid-template-columns:
+      auto minmax(11rem, 1.5fr) minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(10rem, 1.4fr)
+      minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(7rem, 1fr);
+  }
+  .rt-coins {
+    grid-template-columns:
+      auto minmax(7rem, 1fr) minmax(9rem, 1.3fr) minmax(7.5rem, 1.1fr) minmax(5.5rem, 0.8fr)
+      3.5rem;
+  }
+  .rt-sources {
+    grid-template-columns: auto minmax(10rem, 1.3fr) minmax(7rem, 1fr) 6.5rem 5.5rem;
+  }
+  .rt-rows .row-meta > .m {
+    text-align: left;
+    color: var(--ink);
+  }
+  /* The cell label stays for screen readers; the header row is aria-hidden. */
+  .rt-rows .row-meta > .m em {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .rt-rows .row-meta > .m5 {
+    grid-column: 7;
+  }
+  /* State sits in the last track, right-aligned, as on the board. */
+  .rt-rows .row-state {
+    grid-row: 1;
+    grid-column: -2;
+  }
+  .rt-rows .h-state {
+    grid-column: -2;
+  }
+  .rt-rows .row-why {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .rt-sources .state-down .row-why {
+    color: var(--danger-ink);
+  }
+  .rt-state-label {
+    display: none !important;
+  }
+  .rt-m-share b {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  .rt-m-share .lat-n {
+    width: 2.75rem;
+  }
+  .rt-share {
+    display: block;
+    flex: 1 1 auto;
+    max-width: 9rem;
+    height: 5px;
+    border-radius: 2px;
+  }
+  .rt-share-fill {
+    fill: var(--rest-bar);
+  }
+}
+
+/* Crypto and Sources share a line on a wide screen: seven rows beside eight. */
+@media (min-width: 1280px) {
+  .rt-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    column-gap: var(--sp-32);
+    align-items: start;
+  }
+}
+
+@media (max-width: 899px) {
+  .rt-range {
+    flex: 1 0 100%;
+    margin: 0 0 var(--sp-12);
+  }
+  .rt-range > * {
+    flex: 1 1 0;
+    height: 2.75rem;
+  }
+  .rt-chart .rt-plot svg {
+    height: 132px;
+  }
+  .rt-markets .row-meta {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  }
+  .rt-markets .rt-m-share {
+    display: none;
+  }
+  .rt-coins .row-meta {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 0.9fr);
+  }
+  .rt-sources .row-meta {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .rt-rows .row-meta > .m b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rt-coins .row-state {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-6);
+  }
+  .rt-coins .row-state .rt-state-label {
+    order: 2;
+  }
+}
+
+/* ------------------------------------------------------------- currencies */
+.rt-curs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sp-24);
+}
+.rt-curs > .rt-cur:nth-child(-n + 2) {
+  border-top: 0;
+}
+@media (max-width: 719px) {
+  .rt-curs .rt-cur-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 720px) {
+  .rt-curs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--sp-32);
+  }
+  .rt-curs > .rt-cur:nth-child(3) {
+    border-top: 0;
+  }
+}
+@media (min-width: 1100px) {
+  .rt-curs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--sp-48);
+  }
+  .rt-curs > .rt-cur:nth-child(4) {
+    border-top: 0;
+  }
+}
+.rt-all {
+  border-top: 1px solid var(--line);
+}
+.rt-all > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--ink);
+}
+.rt-all > summary::-webkit-details-marker {
+  display: none;
+}
+.rt-all > summary:hover {
+  color: var(--ink);
+  background: var(--stripe);
+}
+.rt-all > summary:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.rt-all > summary .chev {
+  color: var(--ink-dim);
+  transform: rotate(-90deg);
+  transition: transform var(--dur) var(--ease);
+}
+.rt-all[open] > summary .chev {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-all > summary .chev {
+    transition: none;
+  }
+}
+.rt-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+  margin: var(--sp-4) 0 var(--sp-12);
+}
+.rt-filter[hidden] {
+  display: none;
+}
+.rt-filter .rt-q {
+  flex: 0 1 20rem;
+  min-width: 0;
+}
+.rt-filter-count,
+.rt-none {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.rt-filter-count {
+  flex: none;
+  white-space: nowrap;
+}
+.rt-none {
+  padding: var(--sp-12) 0;
+}
+.rt-cur[hidden] {
+  display: none;
+}
+.rt-curs-all.is-filtered > .rt-cur {
+  border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------- use */
+.rt-use .rt-note {
   margin: 0 0 var(--sp-12);
   color: var(--ink-dim);
   font-size: var(--t-small);
   max-width: 72ch;
 }
-.rt-notes,
-.rt-credits {
-  margin: 0;
-  padding-left: var(--sp-16);
-  font-size: var(--t-small);
+.rt-files {
+  list-style: none;
+  margin: 0 0 var(--sp-16);
+  padding: 0;
   display: grid;
-  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 var(--sp-32);
+  font-size: var(--t-small);
 }
-.rt-notes b {
+.rt-files li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 2.75rem;
+  padding: var(--sp-8) 0;
+  border-top: 1px solid var(--line);
+}
+.rt-files code {
   font-family: var(--font-mono);
+}
+.rt-files span {
+  color: var(--ink-dim);
+}
+.rt-credits-line {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-dim);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-16);
+}
+.rt-credits-line > span {
+  color: var(--ink);
   font-weight: 600;
-  margin-right: var(--sp-6);
+}
+@media (pointer: coarse) {
+  .rt-credits-line a {
+    padding: var(--sp-8) 0;
+  }
 }

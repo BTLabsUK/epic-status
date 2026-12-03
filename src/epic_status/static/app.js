@@ -1697,4 +1697,28 @@
     /* The server rendered a result into the page (the no-JavaScript path, or a reload of
        one): its region is already open; the close control just needs wiring, done above. */
   })(document.querySelector('[data-qc]'));
+
+  /* Rates: filter the full currency list by code or English name. */
+  var ratesFilter = document.querySelector('[data-rates-filter]');
+  if (ratesFilter) {
+    var curList = document.querySelector('.rt-curs-all');
+    var curCells = [].slice.call(curList.children);
+    var curCount = ratesFilter.querySelector('.rt-filter-count');
+    var curNone = document.querySelector('.rt-none');
+    var curInput = ratesFilter.querySelector('input');
+    ratesFilter.hidden = false;
+    curInput.addEventListener('input', function () {
+      var q = curInput.value.trim().toLowerCase();
+      var shown = 0;
+      curCells.forEach(function (li) {
+        var hit = !q || li.getAttribute('data-code').indexOf(q) === 0 ||
+          li.getAttribute('data-name').indexOf(q) !== -1;
+        li.hidden = !hit;
+        if (hit) shown += 1;
+      });
+      curList.classList.toggle('is-filtered', !!q);
+      curCount.textContent = q ? shown + ' of ' + curCells.length : curCells.length + ' currencies';
+      curNone.hidden = shown !== 0;
+    });
+  }
 })();
