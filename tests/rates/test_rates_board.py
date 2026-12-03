@@ -208,6 +208,9 @@ async def test_rates_page_after_a_collector_run(tmp_path: Path, runner: Runner, 
     for name in ("NonKYC", "Kraken", "Frankfurter", "European Central Bank", "Narodowy Bank Polski", "CoinGecko"):
         assert f"<b>{name}</b>" in html, name
     assert 'class="rt-cur"' in html and 'data-rates-filter hidden' in html
+    # Country flags in the list are the small PNGs; only the round coin marks stay SVG.
+    assert 'src="/static/flags-small/us.png" width="20" height="15"' in html
+    assert all(f.startswith("crypto-") for f in re.findall(r'src="/static/flags/([a-z-]+)\.svg"', html))
     assert "Free for anyone" in html and 'href="https://nonkyc.io"' in html
     line = board.price_line(paths.out)
     assert line is not None and re.fullmatch(r"\$0\.9\d{3}", line["price"]) and line["status"] == "ok"

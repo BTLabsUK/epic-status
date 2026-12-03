@@ -10,9 +10,9 @@ src/epic_status/static/flags/crypto-*.svg are from cryptocurrency-icons (CC0 1.0
 
 The land outline and label points behind the globe on the Rates page
 (src/epic_status/static/globe.json, built by tools/build_globe_data.py) come from Natural
-Earth, which is in the public domain. The small flags on its labels
-(src/epic_status/static/flags-small/, built by tools/build_globe_flags.py) are drawn from
-the same flag set as static/flags and carry its LICENSE.
+Earth, which is in the public domain. The small flags on its labels and in the page's
+currency list (src/epic_status/static/flags-small/, built by tools/build_globe_flags.py)
+are drawn from the same flag set as static/flags and carry its LICENSE.
 
 The rates API (docs/rates.md) is built from data published by NonKYC, Coinbase Exchange,
 Kraken, Bitstamp, Frankfurter, the European Central Bank and Narodowy Bank Polski; CoinGecko is

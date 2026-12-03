@@ -125,6 +125,7 @@ def check(out: Path, now: datetime, cfg: Alarms) -> str | None:
 # ---------------------------------------------------------------------------- page
 
 FLAG_DIR = Path(__file__).resolve().parents[1] / "static" / "flags"
+SMALL_FLAG_DIR = Path(__file__).resolve().parents[1] / "static" / "flags-small"
 FRESH_S = 600
 CHART_W, CHART_H, CHART_PAD = 600.0, 160.0, 10.0
 
@@ -256,6 +257,20 @@ def flag_files() -> frozenset[str]:
         return frozenset()
 
 
+@lru_cache(maxsize=1)
+def small_flag_files() -> frozenset[str]:
+    """The country flags kept as a small PNG (tools/build_globe_flags.py), read once.
+
+    The currency list shows about 150 flags 20 pixels wide. As SVG they come to over a
+    megabyte, a few coats of arms 100 KB each; as PNG about half a kilobyte each. A flag
+    without a PNG is still served as its SVG.
+    """
+    try:
+        return frozenset(p.stem for p in SMALL_FLAG_DIR.glob("*.png"))
+    except OSError:
+        return frozenset()
+
+
 def _num(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -329,7 +344,8 @@ def chart(series: dict[str, Any] | None, words: str = "", whole: bool = False) -
 def _cell(c: dict[str, Any], rate: float, old: dict[str, int]) -> dict[str, Any]:
     code = str(c.get("code") or "").lower()
     flag_id = c.get("flag")
-    has_flag = isinstance(flag_id, str) and flag_id in flag_files()
+    small = isinstance(flag_id, str) and flag_id in small_flag_files()
+    has_flag = small or (isinstance(flag_id, str) and flag_id in flag_files())
     symbol = c.get("narrow") or c.get("symbol") or ""
     if not isinstance(symbol, str) or symbol.lower() == code:
         symbol = ""
@@ -338,6 +354,7 @@ def _cell(c: dict[str, Any], rate: float, old: dict[str, int]) -> dict[str, Any]
     return {
         "key": code, "code": code.upper(), "name": name, "search": name.lower(),
         "flag": flag_id if has_flag else None, "coin": has_flag and str(flag_id).startswith("crypto-"),
+        "small": small,
         "symbol": symbol, "value": fmt_value(rate), "rate": repr(rate),
         "digits": digits if isinstance(digits, int) else None, "old": old.get(code),
     }

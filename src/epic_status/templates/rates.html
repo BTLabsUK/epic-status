@@ -24,6 +24,8 @@
 <li class="rt-cur" data-code="{{ c.key }}" data-rate="{{ c.rate }}"{% if c.flag %} data-flag="{{ c.flag }}"{% endif %}{% if c.symbol %} data-symbol="{{ c.symbol }}"{% endif %}{% if c.digits is not none %} data-digits="{{ c.digits }}"{% endif %} data-name="{{ c.search }}">
   {%- if c.flag and c.coin -%}
   <img class="flag-img rt-coin" src="/static/flags/{{ c.flag }}.svg" width="20" height="20" alt="" loading="lazy" decoding="async" />
+  {%- elif c.flag and c.small -%}
+  <img class="flag-img" src="/static/flags-small/{{ c.flag }}.png" width="20" height="15" alt="" loading="lazy" decoding="async" />
   {%- elif c.flag -%}
   <img class="flag-img" src="/static/flags/{{ c.flag }}.svg" width="20" height="15" alt="" loading="lazy" decoding="async" />
   {%- else -%}

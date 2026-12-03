@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Build src/epic_status/static/flags-small/, the flags on the globe's labels.
+"""Build src/epic_status/static/flags-small/: the flags on the globe's labels and in the
+currency list of the Rates page.
 
-A label shows its flag 16 by 12 pixels. Some flags in the flag-icons set carry a detailed
-coat of arms and weigh 100 KB and more as SVG, which is far too much for a mark that small.
-So each flag the globe uses is drawn once by a browser and kept as a 48 by 36 PNG (three
-device pixels per CSS pixel) with a 64-colour palette: about half a kilobyte each.
+Both show a flag 20 pixels wide or less. Some flags in the flag-icons set carry a detailed
+coat of arms and weigh 100 KB and more as SVG, which is far too much for a mark that small;
+the currency list alone came to over a megabyte. So each flag these two use is drawn once
+by a browser and kept as a 48 by 36 PNG (16 by 12 CSS pixels at three device pixels each)
+with a 64-colour palette: about half a kilobyte each.
 
     python3 tools/build_globe_flags.py <flag-icons>/flags/4x3 <chrome or chromium binary>
 
-The list of flags comes from src/epic_status/static/globe.json; build that first
-(tools/build_globe_data.py). Flags are drawn from the flag-icons directory given, the same
+The list of flags is every flag in src/epic_status/static/globe.json (build that first,
+tools/build_globe_data.py) and every country flag in src/epic_status/rates/data/currencies.json.
+Run it again after a currency with a new flag is added; until then that flag is served as
+its SVG from static/flags. Flags are drawn from the flag-icons directory given, the same
 set as static/flags (MIT, see the LICENSE in either directory). Needs Pillow, which the
 project already depends on, and any Chromium that takes --screenshot (a headless shell does;
 for a full browser add --headless to CHROME_FLAGS below).
@@ -28,6 +32,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "src" / "epic_status" / "static"
 OUT = STATIC / "flags-small"
+CURRENCIES = ROOT / "src" / "epic_status" / "rates" / "data" / "currencies.json"
 
 SIZE = (48, 36)  # 16 x 12 CSS pixels at up to 3x
 DRAW = (192, 144)  # drawn larger, then scaled down, so thin lines keep their weight
@@ -48,7 +53,12 @@ def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
     source, chrome = Path(sys.argv[1]), sys.argv[2]
-    flags = sorted({p[1] for p in json.loads((STATIC / "globe.json").read_text("utf-8"))["places"]})
+    wanted_ids = {p[1] for p in json.loads((STATIC / "globe.json").read_text("utf-8"))["places"]}
+    wanted_ids |= {
+        c["flag"] for c in json.loads(CURRENCIES.read_text("utf-8"))["currencies"]
+        if isinstance(c.get("flag"), str) and not c["flag"].startswith("crypto-")
+    }
+    flags = sorted(wanted_ids)
     missing = [f for f in flags if not (source / f"{f}.svg").is_file()]
     if missing:
         raise SystemExit(f"no SVG in {source} for: {' '.join(missing)}")
