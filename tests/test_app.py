@@ -132,6 +132,55 @@ async def test_donate_page_from_the_site_file(tmp_path: Path) -> None:
     assert "BT Labs" not in response.text
 
 
+def _with_floonet(application: FastAPI) -> FastAPI:
+    service = application.state.service
+    target = Target(
+        kind=Kind.NODE,
+        slug="floonet.example.org",
+        endpoint="https://floonet.example.org:13413",
+        display_host="floonet.example.org:13413",
+        operator="Example",
+        source=Source.SEED,
+        chain=Chain.FLOONET,
+    )
+    target.id = service.db.insert_target(target)
+    service.poller.snapshots[Chain.FLOONET] = Snapshot(
+        generated_at=datetime.now(UTC),
+        prober_id="test",
+        network=NetworkSummary(chain=Chain.FLOONET, tip_height=50, nodes_total=1, nodes_healthy=1),
+        nodes=[],
+    )
+    return application
+
+
+async def test_floonet_shown_by_default(tmp_path: Path) -> None:
+    application = _with_floonet(create_app(make_settings(tmp_path)))
+    install_snapshot(application.state.service)
+    async with client_for(application) as c:
+        assert 'class="chainsel"' in (await c.get("/")).text
+        assert (await c.get("/?chain=floonet")).status_code == 200
+        assert "chain=floonet" in (await c.get("/api")).text
+
+
+async def test_show_floonet_off_hides_it_from_the_pages(tmp_path: Path) -> None:
+    site = tmp_path / "site.toml"
+    site.write_text("show_floonet = false\n")
+    application = _with_floonet(create_app(make_settings(tmp_path, site_file=site)))
+    install_snapshot(application.state.service)
+    async with client_for(application) as c:
+        for path in ("/", "/history", "/mining", "/market", "/api"):
+            response = await c.get(path)
+            assert response.status_code == 200, path
+            assert "floonet" not in response.text.lower(), path
+        for path, to in (("/?chain=floonet", "/"), ("/history?chain=floonet", "/history")):
+            response = await c.get(path)
+            assert response.status_code == 302, path
+            assert response.headers["location"] == to
+        # The API is untouched.
+        api = await c.get("/api/v1/status.json?chain=floonet")
+        assert api.status_code == 200 and api.json()["network"]["chain"] == "floonet"
+
+
 async def test_status_json_serves_the_snapshot(client: httpx.AsyncClient) -> None:
     response = await client.get("/api/v1/status.json")
     assert response.status_code == 200

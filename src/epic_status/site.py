@@ -76,6 +76,11 @@ class Site(_Strict):
     onion_url: str | None = None
     source_url: str | None = None
 
+    show_floonet: bool = True
+    """Floonet on the pages: the network switch, `/?chain=floonet`, `/history?chain=floonet`
+    and the API page's `chain=floonet` parameter. Off, those pages 302 to mainnet; probing,
+    the database and the JSON API are unchanged, so turning it back on is this key alone."""
+
     credit: str = ""
     """The first part of the footer's last line, e.g. "Run by Example for Epic Cash"."""
     contact_email: str = ""

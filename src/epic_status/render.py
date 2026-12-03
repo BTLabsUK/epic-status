@@ -1495,6 +1495,14 @@ def render_api(*, settings: Settings) -> str:
         },
     ]
 
+    if not settings.site.show_floonet:
+        # Floonet is hidden from the pages, so the reference does not advertise it either.
+        # The parameter still works.
+        endpoints = [
+            {**e, "params": [p for p in e["params"] if p["name"] != "chain=floonet"]}
+            for e in endpoints
+        ]
+
     etag_example = (
         f"etag=$(curl -sI {base}/api/v1/status.json | grep -i ^etag | cut -d' ' -f2)\n"
         f"curl -s -o /dev/null -w '%{{http_code}}\\n' \\\n"

@@ -35,7 +35,8 @@
     <a class="sr-only" href="#main">Skip to content</a>
 
     <header class="topbar">
-      <div class="topbar-in">
+      {# `topbar-in--solo`: no network switch, so the phone header has room for the name. #}
+      <div class="topbar-in{% if chains | length < 2 %} topbar-in--solo{% endif %}">
         <a class="brand" href="/">
           {# Drawn inline from the same verdict as the favicon, so the header mark and
              the tab can never disagree about the state. See _mark.html for why it is no

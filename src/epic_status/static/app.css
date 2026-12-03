@@ -3884,6 +3884,14 @@ input[data-state='failed'] {
     min-height: 2.75rem;
   }
 
+  /* Without the network switch the first row is the mark and the theme control alone,
+     which leaves the wordmark room to come back (it is hidden below 560px to make room
+     for the switch). */
+  .topbar-in--solo .brand {
+    font-size: 0.9375rem;
+    gap: var(--sp-8);
+  }
+
   .chainsel {
     grid-area: chain;
     justify-self: start;

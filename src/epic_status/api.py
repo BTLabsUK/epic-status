@@ -273,6 +273,17 @@ class Service:
         configured = self.db.chains()
         return [c for c in Chain if c in configured]
 
+    def shown_chains(self) -> list[Chain]:
+        """`chains()` less the ones the site file hides from the pages (`show_floonet`).
+
+        For the HTML pages only: probing, the database and the JSON API still cover every
+        chain, so hiding one is a presentation choice that one setting reverses.
+        """
+        return [c for c in self.chains() if self.chain_shown(c)]
+
+    def chain_shown(self, chain: Chain) -> bool:
+        return chain is not Chain.FLOONET or self.settings.site.show_floonet
+
 
 def _signed_public(settings: Settings) -> SignedPublic | None:
     """The live-address reader, only when the site file names a signed public file and some
@@ -386,7 +397,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_class=HTMLResponse,
         include_in_schema=False,
     )
-    async def board(request: Request, chain: str = "mainnet") -> HTMLResponse:
+    async def board(request: Request, chain: str = "mainnet") -> Response:
         """The board for one chain.
 
         A query parameter rather than a path, and defaulting to mainnet, so that `/`
@@ -395,6 +406,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         `/?chain=floonet` is the second network.
         """
         selected = _chain_or_404(chain)
+        if not service.chain_shown(selected):
+            # 302: hidden for now (`show_floonet`), not gone.
+            return RedirectResponse("/", status_code=302)
         snap = service.snapshot_for(selected)
         try:
             mining = json.loads(_mining_body("now:" + selected.value, lambda: service.poller.mining.snapshot(selected, icon_url=_mining_icon)))
@@ -406,7 +420,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             snapshot=snap,
             settings=settings,
             chain=selected,
-            chains=service.chains(),
+            chains=service.shown_chains(),
         )
         return HTMLResponse(
             html,
@@ -441,6 +455,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             """
             fragment = request.headers.get("x-quickcheck", "").lower() == "fragment"
             board_chain = next((c for c in Chain if c.value == chain), Chain.MAINNET)
+            if not service.chain_shown(board_chain):
+                board_chain = Chain.MAINNET
             if not _same_origin_post(request):
                 return Response(
                     "Cross-site checks are refused.",
@@ -474,7 +490,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 snapshot=snap,
                 settings=settings,
                 chain=board_chain,
-                chains=service.chains(),
+                chains=service.shown_chains(),
                 qc=result,
                 qc_input=result.input,
             )
@@ -490,8 +506,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response_class=HTMLResponse,
         include_in_schema=False,
     )
-    async def history(chain: str = "mainnet") -> HTMLResponse:
+    async def history(chain: str = "mainnet") -> Response:
         selected = _chain_or_404(chain)
+        if not service.chain_shown(selected):
+            return RedirectResponse("/history", status_code=302)
         snap = service.snapshot_for(selected)
         bars = {}
         if snap is not None:
@@ -506,7 +524,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             bars=bars,
             events=service.db.events(selected, limit=_HISTORY_EVENTS),
             chain=selected,
-            chains=service.chains(),
+            chains=service.shown_chains(),
         )
         return HTMLResponse(
             html, headers={"cache-control": "no-store", **security_headers()}
@@ -519,7 +537,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         chain = Chain.MAINNET
         snap = json.loads(_mining_body("now:" + chain.value, lambda: service.poller.mining.snapshot(chain, icon_url=_mining_icon)))
         hist = json.loads(_mining_body(f"hist:{chain.value}:24h", lambda: service.poller.mining.history(chain, "24h")))
-        html = render_mining(snapshot=service.snapshot_for(chain), settings=settings, mining=snap, history=hist, chains=service.chains())
+        html = render_mining(snapshot=service.snapshot_for(chain), settings=settings, mining=snap, history=hist, chains=service.shown_chains())
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
     @app.api_route("/rates", methods=["GET", "HEAD"], include_in_schema=False)
@@ -539,7 +557,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """The rates collector's output as a page (rates/board.py): the EPIC price and how
         it was made, the coins, every source's health, the currencies, the files, credits.
         `?range=` picks the chart (1d, 7d, 30d, 1y, all); anything else gets the default."""
-        html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.chains(), range_=chart_range)
+        html = render_rates(snapshot=service.snapshot, settings=settings, chains=service.shown_chains(), range_=chart_range)
         return HTMLResponse(html, headers={"cache-control": "no-store", **security_headers()})
 
     @app.api_route("/market/ok", methods=["GET", "HEAD"], response_class=PlainTextResponse, include_in_schema=False)

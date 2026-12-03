@@ -17,6 +17,11 @@ url = "https://status.example.org"
 # Footer "Source" link. Point it at your fork if you change the code.
 # source_url = "https://github.com/your-org/epic-status"
 
+# Show floonet on the pages: the Mainnet/Floonet switch, and the board and history
+# for ?chain=floonet. Off: those URLs 302 to the mainnet page and the API page leaves
+# out its chain parameter. Probing, data and the JSON API carry on either way.
+# show_floonet = true
+
 # The first part of the footer's last line.
 credit = "Run by Example for Epic Cash"
 contact_email = "status@example.org"

@@ -4,6 +4,9 @@
 url = "https://status.btlabs.uk"
 onion_url = "http://t6furoapbsowxp3hvmjwp223zenmauwldfv2noddih7bfuuavwyvaqad.onion"
 
+# Floonet hidden from the pages for now; probing and the API carry on. true brings it back.
+show_floonet = false
+
 credit = "Created by BT Labs for Epic Cash"
 contact_email = "support@btlabs.uk"
 
