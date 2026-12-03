@@ -6092,6 +6092,10 @@ input[data-state='failed'] {
 }
 
 /* ----------------------------------------------------------------- chart */
+/* The range links land on #rt-price: keep the heading clear of the sticky topbar. */
+#rt-price {
+  scroll-margin-top: 5rem;
+}
 .rt-range {
   margin-left: auto;
   display: flex;
