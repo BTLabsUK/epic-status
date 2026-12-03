@@ -146,7 +146,16 @@ stored as a price or served.
 - Back-fill once after the first run: `epic-status rates backfill --db /var/lib/epic-rates/rates.db`
   (EPIC daily candles, the ECB history and the Frankfurter series; it never overwrites live
   data).
-- Alarms: the status board checks `health.json` every minute and sends a Telegram note through
-  the feedback bot (`kind: "rates"`) when the EPIC price is stale, a source has failed for over
-  an hour, or the files are over 10 minutes old. It sends one note per new problem and one when
-  all is clear.
+- Alarms: btmon polls `GET /rates/ok` on the status board (proxied to the app, not under the
+  static `/api/v1/rates/`) and sends the alerts. It answers `200 ok`, or `503` with one line
+  naming each problem: the EPIC price is stale, a source has failed for over an hour,
+  `latest.json` or `health.json` is over 10 minutes old, or the rates directory is missing.
+  The thresholds are `[alarms]` in `config/rates.toml`. `Cache-Control: no-store`. The btmon
+  check to add:
+
+  ```toml
+  [[hosts.hostinger.ext]]
+  id = "rates"
+  kind = "https"
+  url = "https://status.btlabs.uk/rates/ok"
+  ```
